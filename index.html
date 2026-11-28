@@ -1,0 +1,2259 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Відлуння Ефіру — Echoes of Aether</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #070b19;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      color: #eef4ff;
+      touch-action: none;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* HUD Overlay */
+    #hud {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+      z-index: 10;
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .top-left {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      pointer-events: auto;
+      max-width: calc(100% - 126px);
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hud-btn {
+      background: rgba(14, 22, 48, 0.78);
+      border: 1px solid rgba(125, 211, 252, 0.35);
+      color: #e0f2fe;
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: transform 0.12s, background 0.15s, border-color 0.15s;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+    }
+    .hud-btn:active {
+      transform: scale(0.95);
+    }
+    .hud-btn.active {
+      background: rgba(56, 189, 248, 0.28);
+      border-color: #7dd3fc;
+    }
+
+    .hearts-box {
+      background: rgba(14, 22, 48, 0.72);
+      border: 1px solid rgba(244, 114, 182, 0.35);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 13px;
+      letter-spacing: 1px;
+      backdrop-filter: blur(8px);
+    }
+
+    .location-banner {
+      background: linear-gradient(90deg, rgba(14, 22, 48, 0.82), rgba(14, 22, 48, 0.35));
+      border-left: 3px solid #38bdf8;
+      padding: 4px 10px;
+      border-radius: 0 10px 10px 0;
+      font-size: 12px;
+      color: #bae6fd;
+      pointer-events: none;
+    }
+    .location-banner strong {
+      color: #fff;
+      display: block;
+      font-size: 13px;
+    }
+
+    /* Fretboard (Bard Mode) */
+    #fretboard {
+      pointer-events: auto;
+      display: none;
+      margin: 6px auto 0;
+      background: rgba(10, 16, 36, 0.88);
+      border: 1px solid rgba(167, 139, 250, 0.45);
+      border-radius: 14px;
+      padding: 8px 10px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+      max-width: 96vw;
+    }
+    #fretboard.open {
+      display: block;
+    }
+    .fret-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: #c4b5fd;
+      margin-bottom: 6px;
+      gap: 10px;
+    }
+    .fret-keys {
+      display: flex;
+      gap: 5px;
+    }
+    .fret-key {
+      width: 34px;
+      height: 44px;
+      border-radius: 8px;
+      border: 1px solid rgba(196, 181, 253, 0.4);
+      background: linear-gradient(180deg, rgba(76, 29, 149, 0.55), rgba(30, 27, 75, 0.85));
+      color: #fff;
+      font-weight: 700;
+      font-size: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .fret-key span {
+      font-size: 9px;
+      opacity: 0.75;
+      font-weight: 400;
+    }
+    .fret-key:active, .fret-key.lit {
+      background: linear-gradient(180deg, #8b5cf6, #4c1d95);
+      transform: scale(0.94);
+      border-color: #fff;
+    }
+
+    /* Toast / Hint Banner */
+    #toast {
+      align-self: center;
+      background: rgba(15, 23, 42, 0.86);
+      border: 1px solid rgba(125, 211, 252, 0.45);
+      color: #f0f9ff;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      text-align: center;
+      max-width: 90vw;
+      opacity: 0;
+      transform: translateY(-6px);
+      transition: opacity 0.25s, transform 0.25s;
+      pointer-events: none;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+    }
+    #toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Boss Health Bar */
+    #boss-bar-wrap {
+      display: none;
+      align-self: center;
+      width: min(380px, 86vw);
+      background: rgba(15, 10, 30, 0.84);
+      border: 1px solid rgba(244, 114, 182, 0.5);
+      border-radius: 12px;
+      padding: 6px 10px;
+      backdrop-filter: blur(8px);
+      pointer-events: none;
+    }
+    #boss-bar-wrap.active {
+      display: block;
+    }
+    .boss-title-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px;
+      font-weight: 700;
+      margin-bottom: 4px;
+      color: #fbcfe8;
+    }
+    .boss-hp-bg {
+      width: 100%;
+      height: 8px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    #boss-hp-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #38bdf8, #c084fc, #f472b6);
+      transition: width 0.2s;
+    }
+
+    /* Bottom Controls */
+    .bottom-controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      width: 100%;
+      gap: 10px;
+    }
+
+    .left-cluster {
+      display: flex;
+      align-items: flex-end;
+      gap: 12px;
+      pointer-events: auto;
+    }
+
+    /* D-Pad */
+    .dpad {
+      position: relative;
+      width: 126px;
+      height: 126px;
+    }
+    .dpad-btn {
+      position: absolute;
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      color: #e2e8f0;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+    }
+    .dpad-btn:active, .dpad-btn.pressed {
+      background: rgba(56, 189, 248, 0.38);
+      border-color: #7dd3fc;
+      transform: scale(0.93);
+    }
+    #btn-up    { top: 0; left: 42px; }
+    #btn-down  { bottom: 0; left: 42px; }
+    #btn-left  { top: 42px; left: 0; }
+    #btn-right { top: 42px; right: 0; }
+    .dpad-center {
+      position: absolute;
+      top: 46px;
+      left: 46px;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(125, 211, 252, 0.25);
+      pointer-events: none;
+    }
+
+    /* Musical Sphere Button right next to D-Pad */
+    #btn-sphere {
+      width: 68px;
+      height: 68px;
+      border-radius: 20px;
+      background: rgba(14, 26, 56, 0.85);
+      border: 2px solid #38bdf8;
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.35);
+      transition: transform 0.12s, border-color 0.2s, box-shadow 0.2s;
+      margin-bottom: 6px;
+    }
+    #btn-sphere:active {
+      transform: scale(0.92);
+    }
+    #btn-sphere .sphere-orb {
+      font-size: 20px;
+      line-height: 1;
+    }
+    #btn-sphere .sphere-name {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+    }
+    #btn-sphere .sphere-sub {
+      font-size: 8.5px;
+      opacity: 0.72;
+      text-transform: uppercase;
+    }
+
+    /* Right Action Cluster */
+    .right-cluster {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 10px;
+      pointer-events: auto;
+    }
+    .action-row {
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+    }
+    .btn-dash {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.82);
+      border: 2px solid rgba(52, 211, 153, 0.65);
+      color: #a7f3d0;
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+      box-shadow: 0 4px 16px rgba(16, 185, 129, 0.28);
+    }
+    .btn-dash:active {
+      transform: scale(0.92);
+    }
+    .btn-chord {
+      width: 78px;
+      height: 78px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #38bdf8, #2563eb);
+      border: 2px solid #bae6fd;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 800;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      cursor: pointer;
+      box-shadow: 0 0 24px rgba(56, 189, 248, 0.55);
+    }
+    .btn-chord:active {
+      transform: scale(0.92);
+    }
+
+    /* Modals (Start Screen / Level Select / Companions) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 8, 22, 0.82);
+      backdrop-filter: blur(10px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 30;
+    }
+    .modal-backdrop.hidden {
+      display: none;
+    }
+    .modal-card {
+      background: linear-gradient(160deg, rgba(17, 26, 56, 0.96), rgba(10, 15, 34, 0.98));
+      border: 1px solid rgba(125, 211, 252, 0.35);
+      border-radius: 22px;
+      padding: 20px;
+      width: min(440px, 95vw);
+      max-height: 88vh;
+      overflow-y: auto;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+      text-align: center;
+    }
+    .modal-card h1 {
+      font-size: 24px;
+      background: linear-gradient(90deg, #7dd3fc, #c084fc, #f472b6);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 6px;
+    }
+    .modal-card p {
+      font-size: 13px;
+      color: #cbd5e1;
+      line-height: 1.45;
+      margin-bottom: 14px;
+    }
+
+    .race-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .race-card {
+      background: rgba(30, 41, 75, 0.6);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      border-radius: 14px;
+      padding: 10px 8px;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .race-card.selected {
+      border-color: #38bdf8;
+      background: rgba(56, 189, 248, 0.2);
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.3);
+    }
+    .race-card .icon {
+      font-size: 22px;
+      margin-bottom: 3px;
+    }
+    .race-card .name {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #fff;
+    }
+    .race-card .desc {
+      font-size: 10.5px;
+      color: #94a3b8;
+    }
+
+    .primary-btn {
+      width: 100%;
+      padding: 12px;
+      border-radius: 14px;
+      border: none;
+      background: linear-gradient(90deg, #0ea5e9, #8b5cf6);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(99, 102, 241, 0.45);
+    }
+    .primary-btn:active {
+      transform: scale(0.98);
+    }
+
+    .list-item {
+      background: rgba(30, 41, 75, 0.55);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      text-align: left;
+      gap: 10px;
+      cursor: pointer;
+    }
+    .list-item:hover {
+      border-color: #38bdf8;
+    }
+    .list-item .title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #fff;
+    }
+    .list-item .sub {
+      font-size: 11.5px;
+      color: #94a3b8;
+      margin-top: 2px;
+    }
+    .badge {
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: rgba(56, 189, 248, 0.2);
+      color: #7dd3fc;
+      white-space: nowrap;
+    }
+    .badge.boss {
+      background: rgba(244, 114, 182, 0.25);
+      color: #f9a8d4;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <!-- HUD -->
+  <div id="hud">
+    <div>
+      <div class="top-bar">
+        <div class="top-left">
+          <div class="pill-row">
+            <button class="hud-btn" id="btn-levels">🗺️ Рівень 1/5</button>
+            <button class="hud-btn" id="btn-sparks">✨ Іскри (0/6)</button>
+            <button class="hud-btn" id="btn-bard">🎹 Гриф</button>
+            <button class="hud-btn" id="btn-audio">🔊</button>
+            <span class="hearts-box" id="hearts-display">❤️❤️❤️❤️❤️</span>
+          </div>
+          <div class="location-banner" id="loc-banner">
+            <strong id="lvl-name">Рівень 1: Архіпелаг Світанку</strong>
+            <span id="loc-sub">Острів Світанку • Пробуди Моноліти акордом</span>
+          </div>
+        </div>
+        <!-- Top-right space reserved for live Mini-Radar drawn on canvas -->
+      </div>
+
+      <!-- Interactive Bard Fretboard -->
+      <div id="fretboard">
+        <div class="fret-header">
+          <span>🎹 Ефірний Гриф (Таємна мелодія зорепаду: <b>1 → 5 → 6 → 3</b>)</span>
+          <button class="hud-btn" id="btn-close-fret" style="padding:2px 8px;font-size:11px;">✕</button>
+        </div>
+        <div class="fret-keys" id="fret-keys"></div>
+      </div>
+    </div>
+
+    <!-- Center Toast & Boss Bar -->
+    <div style="display:flex;flex-direction:column;gap:8px;align-items:center;">
+      <div id="boss-bar-wrap">
+        <div class="boss-title-row">
+          <span id="boss-name">🔮 ВЕЛИКИЙ РЕЗОНАНС</span>
+          <span id="boss-shield-hint">Щит: 🔵 Ефір</span>
+        </div>
+        <div class="boss-hp-bg"><div id="boss-hp-fill"></div></div>
+      </div>
+      <div id="toast">Зіграй АКОРД поруч із Монолітом!</div>
+    </div>
+
+    <!-- Bottom Touch & Action Controls -->
+    <div class="bottom-controls">
+      <div class="left-cluster">
+        <div class="dpad">
+          <button class="dpad-btn" id="btn-up">▲</button>
+          <button class="dpad-btn" id="btn-down">▼</button>
+          <button class="dpad-btn" id="btn-left">◀</button>
+          <button class="dpad-btn" id="btn-right">▶</button>
+          <div class="dpad-center"></div>
+        </div>
+
+        <!-- Musical Sphere Switcher placed ergonomically right next to D-Pad -->
+        <button id="btn-sphere" title="Змінити музичну сферу (Q / E)">
+          <span class="sphere-orb" id="sphere-orb">🔵</span>
+          <span class="sphere-name" id="sphere-name">ЕФІР</span>
+          <span class="sphere-sub">Сфера</span>
+        </button>
+      </div>
+
+      <div class="right-cluster">
+        <div class="action-row">
+          <button class="btn-dash" id="btn-dash">
+            <span style="font-size:18px;">⚡</span>
+            <span>РИВОК</span>
+          </button>
+          <button class="btn-chord" id="btn-chord">
+            <span style="font-size:24px;">🎸</span>
+            <span>АКОРД</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Start / Character Modal -->
+  <div class="modal-backdrop" id="start-modal">
+    <div class="modal-card">
+      <h1>✨ Відлуння Ефіру</h1>
+      <p>Музична пригода серед летючих островів. Пробуджуй стародавні Моноліти, розгадуй звукові головоломки, приручай Іскор і здолай <b>Великий Резонанс</b> на 5-му рівні!</p>
+      <div class="race-grid" id="race-grid">
+        <div class="race-card selected" data-race="0">
+          <div class="icon">🌌</div>
+          <div class="name">Ефірний Мандрівник</div>
+          <div class="desc">Збалансована гармонія</div>
+        </div>
+        <div class="race-card" data-race="1">
+          <div class="icon">🌿</div>
+          <div class="name">Зоряний Ельф</div>
+          <div class="desc">Швидкий крок і легкий ривок</div>
+        </div>
+        <div class="race-card" data-race="2">
+          <div class="icon">💎</div>
+          <div class="name">Кришталевий Вартовий</div>
+          <div class="desc">Ширша хвиля акорду</div>
+        </div>
+        <div class="race-card" data-race="3">
+          <div class="icon">🌙</div>
+          <div class="name">Місячний Бард</div>
+          <div class="desc">Глибоке відлуння нот</div>
+        </div>
+      </div>
+      <button class="primary-btn" id="btn-start-game">🎶 Почати подорож</button>
+    </div>
+  </div>
+
+  <!-- Level Select Modal -->
+  <div class="modal-backdrop hidden" id="levels-modal">
+    <div class="modal-card">
+      <h1>🗺️ Вибір Рівня</h1>
+      <p>Обери розділ подорожі або вирушай одразу до фінального боса на 5-му рівні.</p>
+      <div id="levels-list"></div>
+      <button class="hud-btn" id="btn-close-levels" style="margin-top:8px;width:100%;justify-content:center;padding:10px;">Закрити</button>
+    </div>
+  </div>
+
+  <!-- Sparks Companions Modal -->
+  <div class="modal-backdrop hidden" id="sparks-modal">
+    <div class="modal-card">
+      <h1>✨ Іскри-Супутники</h1>
+      <p>Кожна приручена Іскра летить за тобою та додає свій музичний голос до кожного твого акорду!</p>
+      <div id="sparks-list"></div>
+      <button class="hud-btn" id="btn-close-sparks" style="margin-top:8px;width:100%;justify-content:center;padding:10px;">Закрити</button>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById('game');
+      const ctx = canvas.getContext('2d');
+
+      let W = window.innerWidth;
+      let H = window.innerHeight;
+      function resize() {
+        W = window.innerWidth;
+        H = window.innerHeight;
+        canvas.width = W * Math.min(window.devicePixelRatio || 1, 2);
+        canvas.height = H * Math.min(window.devicePixelRatio || 1, 2);
+        ctx.setTransform(Math.min(window.devicePixelRatio || 1, 2), 0, 0, Math.min(window.devicePixelRatio || 1, 2), 0, 0);
+      }
+      window.addEventListener('resize', resize);
+      resize();
+
+      // ==========================================
+      // 1. WEB AUDIO API SYNTHESIZER ENGINE
+      // ==========================================
+      let audioCtx = null;
+      let soundEnabled = true;
+
+      const SPHERES = [
+        { id: 0, name: 'ЕФІР', full: '🔵 Блакитний Ефір', orb: '🔵', color: '#38bdf8', glow: 'rgba(56,189,248,0.45)', type: 'triangle', freqs: [261.63, 329.63, 392.00, 493.88] },
+        { id: 1, name: 'АРФА', full: '🟣 Фіолетова Арфа', orb: '🟣', color: '#c084fc', glow: 'rgba(192,132,252,0.45)', type: 'sine', freqs: [293.66, 369.99, 440.00, 587.33] },
+        { id: 2, name: 'АКУСТИКА', full: '🟡 Золота Акустика', orb: '🟡', color: '#fbbf24', glow: 'rgba(251,191,36,0.45)', type: 'sawtooth', freqs: [220.00, 277.18, 329.63, 440.00] }
+      ];
+
+      function initAudio() {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+      }
+
+      function playTone(freq, duration = 0.5, type = 'sine', volume = 0.14, delay = 0) {
+        if (!soundEnabled) return;
+        initAudio();
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime + delay;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        const filter = audioCtx.createBiquadFilter();
+
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(type === 'sawtooth' ? 1400 : 2800, now);
+
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(volume, now + 0.025);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        osc.start(now);
+        osc.stop(now + duration + 0.04);
+      }
+
+      function playChordSound(sphereIdx, tamedCount = 0) {
+        const sp = SPHERES[sphereIdx];
+        sp.freqs.forEach((f, idx) => {
+          playTone(f, 0.85, sp.type, sp.type === 'sawtooth' ? 0.07 : 0.11, idx * 0.045);
+        });
+        // Tamed Sparks sing harmonizing overtones
+        if (tamedCount > 0) {
+          const sparkNotes = [523.25, 659.25, 783.99, 987.77, 1046.5, 1174.66];
+          for (let i = 0; i < Math.min(tamedCount, sparkNotes.length); i++) {
+            playTone(sparkNotes[i], 0.75, 'sine', 0.06, 0.14 + i * 0.05);
+          }
+        }
+      }
+
+      function playFanfare() {
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => playTone(f, 0.65, 'triangle', 0.12, i * 0.09));
+      }
+
+      function playPurr() {
+        playTone(110, 0.35, 'sine', 0.12, 0);
+        playTone(138.59, 0.45, 'sine', 0.10, 0.18);
+        playTone(164.81, 0.5, 'sine', 0.09, 0.36);
+      }
+
+      // ==========================================
+      // 2. GAME STATE & RACES & SPARKS
+      // ==========================================
+      const RACES = [
+        { name: 'Ефірний Мандрівник', body: '#38bdf8', cloak: '#1e3a8a', accent: '#bae6fd', speed: 215, chordR: 135 },
+        { name: 'Зоряний Ельф', body: '#34d399', cloak: '#065f46', accent: '#a7f3d0', speed: 245, chordR: 130 },
+        { name: 'Кришталевий Вартовий', body: '#c084fc', cloak: '#4c1d95', accent: '#f3e8ff', speed: 205, chordR: 165 },
+        { name: 'Місячний Бард', body: '#fbbf24', cloak: '#78350f', accent: '#fef3c7', speed: 225, chordR: 148 }
+      ];
+
+      const ALL_SPARKS = [
+        { id: 0, name: 'Люмі', voice: 'Кришталевий дзвін', color: '#38bdf8', level: 1 },
+        { id: 1, name: 'Вісп', voice: 'М’яка флейта', color: '#34d399', level: 1 },
+        { id: 2, name: 'Аметиста', voice: 'Зоряна арфа', color: '#c084fc', level: 2 },
+        { id: 3, name: 'Соляріс', voice: 'Тепла марімба', color: '#fbbf24', level: 3 },
+        { id: 4, name: 'Нікс', voice: 'Місячний хор', color: '#f472b6', level: 4 },
+        { id: 5, name: 'Ефіріон', voice: 'Небесний обертон', color: '#60a5fa', level: 5 }
+      ];
+
+      const state = {
+        started: false,
+        raceIdx: 0,
+        levelIdx: 0,
+        sphereIdx: 0,
+        hp: 5,
+        maxHp: 5,
+        tamedSparks: new Set(),
+        player: {
+          x: 0, y: 0,
+          vx: 0, vy: 0,
+          dashTimer: 0,
+          dashCooldown: 0,
+          invuln: 0,
+          speedBoost: 0,
+          stepTimer: 0
+        },
+        waves: [],
+        particles: [],
+        shootingStar: null,
+        starTimer: 9,
+        fretSequence: [],
+        time: 0,
+        levelData: null
+      };
+
+      // ==========================================
+      // 3. LEVEL DEFINITIONS (5 RICH LEVELS)
+      // ==========================================
+      const LEVELS_META = [
+        {
+          id: 0,
+          title: 'Рівень 1: Архіпелаг Світанку',
+          subtitle: 'Пробуди 3 Моноліти акордом і приручи Іскор',
+          skyTop: '#081229',
+          skyBot: '#162b56',
+          aurora1: 'rgba(56, 189, 248, 0.16)',
+          aurora2: 'rgba(52, 211, 153, 0.14)',
+          islandTop: '#164e63',
+          islandRim: '#22d3ee',
+          rockColor: '#0f172a'
+        },
+        {
+          id: 1,
+          title: 'Рівень 2: Кришталеві Глибини',
+          subtitle: 'Резонансні Кристали та Мелодійні Тотеми',
+          skyTop: '#0d092b',
+          skyBot: '#241759',
+          aurora1: 'rgba(168, 85, 247, 0.18)',
+          aurora2: 'rgba(56, 189, 248, 0.15)',
+          islandTop: '#2e1065',
+          islandRim: '#c084fc',
+          rockColor: '#130b2e'
+        },
+        {
+          id: 2,
+          title: 'Рівень 3: Сутінковий Сад Місяця',
+          subtitle: 'Хроно-Дзвони на час, Тіні та Космічні Котики',
+          skyTop: '#071b24',
+          skyBot: '#133b47',
+          aurora1: 'rgba(45, 212, 191, 0.18)',
+          aurora2: 'rgba(251, 191, 36, 0.12)',
+          islandTop: '#115e59',
+          islandRim: '#2dd4bf',
+          rockColor: '#08262c'
+        },
+        {
+          id: 3,
+          title: 'Рівень 4: Небесна Обсерваторія',
+          subtitle: 'Алтарі Сфер та Призми Світла',
+          skyTop: '#1b112c',
+          skyBot: '#3b1d54',
+          aurora1: 'rgba(251, 191, 36, 0.16)',
+          aurora2: 'rgba(244, 114, 182, 0.15)',
+          islandTop: '#3b0764',
+          islandRim: '#fbbf24',
+          rockColor: '#180929'
+        },
+        {
+          id: 4,
+          title: 'Рівень 5: Цитадель Великої Сфери',
+          subtitle: 'БОС: Великий Резонанс — перемикай Сфери під колір Нот!',
+          skyTop: '#19071e',
+          skyBot: '#3b0d3e',
+          aurora1: 'rgba(244, 114, 182, 0.22)',
+          aurora2: 'rgba(56, 189, 248, 0.18)',
+          islandTop: '#311042',
+          islandRim: '#f472b6',
+          rockColor: '#14061f',
+          isBoss: true
+        }
+      ];
+
+      function buildLevel(idx) {
+        state.levelIdx = idx;
+        const meta = LEVELS_META[idx];
+        document.getElementById('btn-levels').textContent = `🗺️ Рівень ${idx + 1}/5`;
+        document.getElementById('lvl-name').textContent = meta.title;
+        document.getElementById('loc-sub').textContent = meta.subtitle;
+
+        const data = {
+          islands: [],
+          bridges: [],
+          monoliths: [],
+          crystals: [],
+          totems: null,
+          bells: null,
+          prisms: null,
+          altars: [],
+          shadows: [],
+          cats: [],
+          sparks: [],
+          portal: { x: 0, y: 0, active: false },
+          boss: null,
+          decor: []
+        };
+
+        if (idx === 0) {
+          // LEVEL 1: Dawn Archipelago
+          data.islands = [
+            { x: 0, y: 0, rx: 220, ry: 155, name: 'Острів Світанку' },
+            { x: 460, y: -90, rx: 195, ry: 140, name: 'Смарагдова Галявина' },
+            { x: 460, y: 240, rx: 195, ry: 140, name: 'Шепітний Гай' },
+            { x: 900, y: 60, rx: 215, ry: 150, name: 'Співоча Скеля' }
+          ];
+          data.bridges = [
+            { from: 0, to: 1, open: false },
+            { from: 0, to: 2, open: false },
+            { from: 1, to: 3, open: false },
+            { from: 2, to: 3, open: false }
+          ];
+          data.monoliths = [
+            { x: 110, y: -25, active: false, opensBridge: [0, 1] },
+            { x: 480, y: -110, active: false, opensBridge: [2] },
+            { x: 480, y: 250, active: false, opensBridge: [3] }
+          ];
+          data.sparks = [
+            { id: 0, x: 430, y: -60 },
+            { id: 1, x: 440, y: 210 }
+          ];
+          data.cats = [{ x: -95, y: 55, purred: false }];
+          data.portal = { x: 920, y: 60, active: false };
+          state.player.x = -60;
+          state.player.y = 0;
+        } else if (idx === 1) {
+          // LEVEL 2: Crystal Depths (Resonance Crystals + Melodic Totems)
+          data.islands = [
+            { x: 0, y: 0, rx: 220, ry: 155, name: 'Лазурна Лагуна' },
+            { x: 470, y: -110, rx: 220, ry: 155, name: 'Аметистовий Пік' },
+            { x: 470, y: 230, rx: 205, ry: 145, name: 'Сапфіровий Грот' },
+            { x: 930, y: 60, rx: 220, ry: 155, name: 'Водоспад Ефіру' }
+          ];
+          data.bridges = [
+            { from: 0, to: 1, open: false },
+            { from: 0, to: 2, open: false },
+            { from: 1, to: 3, open: false },
+            { from: 2, to: 3, open: false }
+          ];
+          data.crystals = [
+            { x: 140, y: -40, cooldown: 0 },
+            { x: 140, y: 65, cooldown: 0 }
+          ];
+          data.monoliths = [
+            { x: 470, y: 230, active: false, opensBridge: [3] }
+          ];
+          // Melodic Totems puzzle on Island 1
+          data.totems = {
+            stones: [
+              { x: 390, y: -140, freq: 329.63, label: 'I', lit: 0 },
+              { x: 475, y: -175, freq: 440.00, label: 'II', lit: 0 },
+              { x: 555, y: -120, freq: 523.25, label: 'III', lit: 0 }
+            ],
+            sequence: [0, 2, 1],
+            progress: 0,
+            solved: false,
+            opensBridge: [2]
+          };
+          data.sparks = [{ id: 2, x: 510, y: 210 }];
+          data.cats = [{ x: 420, y: 260, purred: false }];
+          data.portal = { x: 940, y: 60, active: false };
+          state.player.x = -70;
+          state.player.y = 0;
+        } else if (idx === 2) {
+          // LEVEL 3: Twilight Moon Garden (Chrono-Bells + Shadows + Cats)
+          data.islands = [
+            { x: 0, y: 0, rx: 225, ry: 160, name: 'Храм Місячного Світла' },
+            { x: 480, y: 0, rx: 260, ry: 185, name: 'Долина Світлячків' },
+            { x: 960, y: 0, rx: 215, ry: 150, name: 'Сад Вічних Квітів' }
+          ];
+          data.bridges = [
+            { from: 0, to: 1, open: false },
+            { from: 1, to: 2, open: false }
+          ];
+          data.monoliths = [
+            { x: 115, y: 0, active: false, opensBridge: [0] }
+          ];
+          // Chrono-Bells on Island 1
+          data.bells = {
+            items: [
+              { x: 360, y: -85, rung: false },
+              { x: 585, y: -75, rung: false },
+              { x: 485, y: 95, rung: false }
+            ],
+            timer: 0,
+            maxTime: 13,
+            solved: false,
+            opensBridge: [1]
+          };
+          data.shadows = [
+            { x: 460, y: -20, baseX: 460, baseY: -20, angle: 0, stunned: 0 },
+            { x: 530, y: 40, baseX: 530, baseY: 40, angle: 2.1, stunned: 0 }
+          ];
+          data.sparks = [{ id: 3, x: 910, y: -65 }];
+          data.cats = [
+            { x: -90, y: -60, purred: false },
+            { x: 910, y: 70, purred: false }
+          ];
+          data.portal = { x: 980, y: 0, active: false };
+          state.player.x = -65;
+          state.player.y = 10;
+        } else if (idx === 3) {
+          // LEVEL 4: Celestial Observatory (Timbre Altars + Light Prisms)
+          data.islands = [
+            { x: 0, y: 0, rx: 225, ry: 160, name: 'Вежа Астронома' },
+            { x: 490, y: -115, rx: 230, ry: 155, name: 'Сонячний Вівтар' },
+            { x: 490, y: 175, rx: 230, ry: 155, name: 'Острів Хмарних Арф' },
+            { x: 970, y: 30, rx: 220, ry: 155, name: 'Брами Сузір’їв' }
+          ];
+          data.bridges = [
+            { from: 0, to: 1, open: true },
+            { from: 0, to: 2, open: true },
+            { from: 1, to: 3, open: false },
+            { from: 2, to: 3, open: false }
+          ];
+          // Timbre Altars on Island 1 (requires Purple Harp = 1 and Gold Acoustic = 2)
+          data.altars = [
+            { x: 430, y: -135, reqSphere: 1, active: false, opensBridge: [2] },
+            { x: 550, y: -95, reqSphere: 2, active: false, opensBridge: [2] }
+          ];
+          // Resonance Prisms on Island 2
+          data.prisms = {
+            source: { x: 350, y: 175 },
+            target: { x: 635, y: 175 },
+            mirrors: [
+              { x: 450, y: 175, dir: 1, targetDir: 0 },
+              { x: 540, y: 175, dir: 2, targetDir: 0 }
+            ],
+            solved: false,
+            opensBridge: [3]
+          };
+          data.sparks = [{ id: 4, x: 920, y: -55 }];
+          data.cats = [{ x: 0, y: -80, purred: false }];
+          data.portal = { x: 985, y: 30, active: false };
+          state.player.x = -65;
+          state.player.y = 0;
+        } else if (idx === 4) {
+          // LEVEL 5: Citadel of the Great Sphere (BOSS FIGHT!)
+          data.islands = [
+            { x: 0, y: 0, rx: 370, ry: 270, name: 'Арена Великого Резонансу' }
+          ];
+          data.sparks = [{ id: 5, x: -240, y: -120 }];
+          data.cats = [{ x: -250, y: 120, purred: false }];
+          data.boss = {
+            x: 80,
+            y: 0,
+            hp: 9,
+            maxHp: 9,
+            phase: 1,
+            reqSphere: 0,
+            shieldActive: true,
+            noteOrbs: [],
+            shockwaves: [],
+            attackTimer: 3.2,
+            orbitAngle: 0,
+            hitFlash: 0,
+            defeated: false
+          };
+          spawnBossNoteOrbs(data.boss);
+          state.player.x = -210;
+          state.player.y = 0;
+        }
+
+        // Generate decorative grass tufts, glowing flowers & crystals on islands
+        data.islands.forEach((isl, iIdx) => {
+          for (let k = 0; k < 18; k++) {
+            const ang = (k / 18) * Math.PI * 2 + iIdx;
+            const dist = 0.25 + ((k * 37) % 62) / 100;
+            data.decor.push({
+              x: isl.x + Math.cos(ang) * isl.rx * dist,
+              y: isl.y + Math.sin(ang) * isl.ry * dist,
+              kind: k % 3 === 0 ? 'crystal' : (k % 2 === 0 ? 'flower' : 'grass'),
+              phase: k * 0.7
+            });
+          }
+        });
+
+        state.levelData = data;
+        updateBossUI();
+        if (idx === 0) showToast('Підійди до Моноліту і натисни 🎸 АКОРД!');
+        if (idx === 1) showToast('Вдар по Кристалах або повтори мелодію Тотемів!');
+        if (idx === 2) showToast('Задзвони в усі 3 Хроно-Дзвони за 13 секунд!');
+        if (idx === 3) showToast('Перемикай Сферу знизу зліва для Алтарів та крути Призми!');
+        if (idx === 4) showToast('БОС! Перемикай Сферу під колір Нот-Сфер і розбий їх акордом!');
+      }
+
+      function spawnBossNoteOrbs(boss) {
+        const count = boss.phase === 1 ? 2 : 3;
+        boss.noteOrbs = [];
+        boss.shieldActive = true;
+        for (let i = 0; i < count; i++) {
+          boss.noteOrbs.push({
+            angle: (i / count) * Math.PI * 2,
+            alive: true,
+            symbol: ['♪', '♫', '♬'][i % 3]
+          });
+        }
+        updateBossUI();
+      }
+
+      function updateBossUI() {
+        const wrap = document.getElementById('boss-bar-wrap');
+        const boss = state.levelData && state.levelData.boss;
+        if (!boss || boss.defeated) {
+          wrap.classList.remove('active');
+          return;
+        }
+        wrap.classList.add('active');
+        document.getElementById('boss-hp-fill').style.width = `${Math.max(0, (boss.hp / boss.maxHp) * 100)}%`;
+        const sp = SPHERES[boss.reqSphere];
+        document.getElementById('boss-shield-hint').textContent = boss.shieldActive
+          ? `Щит: ${sp.orb} ${sp.name}`
+          : '💥 ЩИТ ЗНЯТО! Бий Ядро!';
+      }
+
+      // ==========================================
+      // 4. UI & CONTROLS WIRING
+      // ==========================================
+      let toastTimeout = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => el.classList.remove('show'), 3600);
+      }
+
+      function updateSphereButton() {
+        const sp = SPHERES[state.sphereIdx];
+        const btn = document.getElementById('btn-sphere');
+        document.getElementById('sphere-orb').textContent = sp.orb;
+        document.getElementById('sphere-name').textContent = sp.name;
+        btn.style.borderColor = sp.color;
+        btn.style.boxShadow = `0 0 18px ${sp.glow}`;
+      }
+
+      function cycleSphere() {
+        initAudio();
+        state.sphereIdx = (state.sphereIdx + 1) % SPHERES.length;
+        updateSphereButton();
+        const sp = SPHERES[state.sphereIdx];
+        playTone(sp.freqs[2], 0.25, sp.type, 0.12);
+        showToast(`Сфера: ${sp.full}`);
+      }
+
+      document.getElementById('btn-sphere').addEventListener('click', cycleSphere);
+
+      function updateHeartsUI() {
+        const full = '❤️'.repeat(Math.max(0, state.hp));
+        const empty = '🖤'.repeat(Math.max(0, state.maxHp - state.hp));
+        document.getElementById('hearts-display').textContent = full + empty;
+      }
+
+      // Race selection
+      document.querySelectorAll('.race-card').forEach(card => {
+        card.addEventListener('click', () => {
+          document.querySelectorAll('.race-card').forEach(c => c.classList.remove('selected'));
+          card.classList.add('selected');
+          state.raceIdx = Number(card.dataset.race);
+        });
+      });
+
+      document.getElementById('btn-start-game').addEventListener('click', () => {
+        initAudio();
+        document.getElementById('start-modal').classList.add('hidden');
+        state.started = true;
+        buildLevel(0);
+        playFanfare();
+      });
+
+      // Level Selector Modal
+      document.getElementById('btn-levels').addEventListener('click', () => {
+        const list = document.getElementById('levels-list');
+        list.innerHTML = '';
+        LEVELS_META.forEach((lvl, i) => {
+          const item = document.createElement('div');
+          item.className = 'list-item';
+          item.innerHTML = `
+            <div>
+              <div class="title">${lvl.title}</div>
+              <div class="sub">${lvl.subtitle}</div>
+            </div>
+            <span class="badge ${lvl.isBoss ? 'boss' : ''}">${lvl.isBoss ? '🔮 БОС' : (i === state.levelIdx ? 'Тут' : 'Перейти')}</span>
+          `;
+          item.addEventListener('click', () => {
+            document.getElementById('levels-modal').classList.add('hidden');
+            state.hp = state.maxHp;
+            updateHeartsUI();
+            buildLevel(i);
+          });
+          list.appendChild(item);
+        });
+        document.getElementById('levels-modal').classList.remove('hidden');
+      });
+      document.getElementById('btn-close-levels').addEventListener('click', () => {
+        document.getElementById('levels-modal').classList.add('hidden');
+      });
+
+      // Sparks Modal
+      document.getElementById('btn-sparks').addEventListener('click', () => {
+        const list = document.getElementById('sparks-list');
+        list.innerHTML = '';
+        ALL_SPARKS.forEach(sp => {
+          const owned = state.tamedSparks.has(sp.id);
+          const item = document.createElement('div');
+          item.className = 'list-item';
+          item.innerHTML = `
+            <div>
+              <div class="title" style="color:${owned ? sp.color : '#94a3b8'}">${owned ? '✨ ' + sp.name : '❓ Невідома Іскра'}</div>
+              <div class="sub">${owned ? 'Голос: ' + sp.voice : 'Мешкає на Рівні ' + sp.level}</div>
+            </div>
+            <span class="badge">${owned ? 'Приручена' : 'Дика'}</span>
+          `;
+          list.appendChild(item);
+        });
+        document.getElementById('sparks-modal').classList.remove('hidden');
+      });
+      document.getElementById('btn-close-sparks').addEventListener('click', () => {
+        document.getElementById('sparks-modal').classList.add('hidden');
+      });
+
+      // Audio toggle
+      document.getElementById('btn-audio').addEventListener('click', (e) => {
+        soundEnabled = !soundEnabled;
+        e.currentTarget.textContent = soundEnabled ? '🔊' : '🔇';
+        if (soundEnabled) initAudio();
+      });
+
+      // Bard Fretboard setup
+      const FRET_NOTES = [
+        { num: 1, note: 'До', freq: 261.63 },
+        { num: 2, note: 'Ре', freq: 293.66 },
+        { num: 3, note: 'Мі', freq: 329.63 },
+        { num: 4, note: 'Фа', freq: 349.23 },
+        { num: 5, note: 'Соль', freq: 392.00 },
+        { num: 6, note: 'Ля', freq: 440.00 },
+        { num: 7, note: 'Сі', freq: 493.88 },
+        { num: 8, note: 'До2', freq: 523.25 }
+      ];
+      const fretKeysEl = document.getElementById('fret-keys');
+      FRET_NOTES.forEach(fn => {
+        const k = document.createElement('button');
+        k.className = 'fret-key';
+        k.innerHTML = `${fn.num}<span>${fn.note}</span>`;
+        k.addEventListener('click', () => {
+          const sp = SPHERES[state.sphereIdx];
+          playTone(fn.freq, 0.65, sp.type, 0.15);
+          state.waves.push({ x: state.player.x, y: state.player.y, r: 10, maxR: 90, color: sp.color, alpha: 0.7 });
+          state.fretSequence.push(fn.num);
+          if (state.fretSequence.length > 4) state.fretSequence.shift();
+          if (state.fretSequence.join('-') === '1-5-6-3') {
+            state.fretSequence = [];
+            triggerShootingStar();
+            showToast('🌠 Зоряна Колискова! У небі з’явилася падаюча зірка!');
+            playFanfare();
+          }
+        });
+        fretKeysEl.appendChild(k);
+      });
+
+      document.getElementById('btn-bard').addEventListener('click', (e) => {
+        const fb = document.getElementById('fretboard');
+        fb.classList.toggle('open');
+        e.currentTarget.classList.toggle('active', fb.classList.contains('open'));
+      });
+      document.getElementById('btn-close-fret').addEventListener('click', () => {
+        document.getElementById('fretboard').classList.remove('open');
+        document.getElementById('btn-bard').classList.remove('active');
+      });
+
+      // Directional Input (Touch + Mouse + Keyboard)
+      const input = { up: false, down: false, left: false, right: false };
+      function bindDirButton(id, dir) {
+        const el = document.getElementById(id);
+        const start = (e) => { e.preventDefault(); initAudio(); input[dir] = true; el.classList.add('pressed'); };
+        const end = (e) => { e.preventDefault(); input[dir] = false; el.classList.remove('pressed'); };
+        el.addEventListener('touchstart', start, { passive: false });
+        el.addEventListener('touchend', end, { passive: false });
+        el.addEventListener('touchcancel', end, { passive: false });
+        el.addEventListener('mousedown', start);
+        window.addEventListener('mouseup', () => { input[dir] = false; el.classList.remove('pressed'); });
+      }
+      bindDirButton('btn-up', 'up');
+      bindDirButton('btn-down', 'down');
+      bindDirButton('btn-left', 'left');
+      bindDirButton('btn-right', 'right');
+
+      window.addEventListener('keydown', (e) => {
+        const k = e.key.toLowerCase();
+        if (k === 'w' || e.key === 'ArrowUp') input.up = true;
+        if (k === 's' || e.key === 'ArrowDown') input.down = true;
+        if (k === 'a' || e.key === 'ArrowLeft') input.left = true;
+        if (k === 'd' || e.key === 'ArrowRight') input.right = true;
+        if (e.code === 'Space') { e.preventDefault(); triggerChord(); }
+        if (k === 'shift') triggerDash();
+        if (k === 'q' || k === 'e') cycleSphere();
+      });
+      window.addEventListener('keyup', (e) => {
+        const k = e.key.toLowerCase();
+        if (k === 'w' || e.key === 'ArrowUp') input.up = false;
+        if (k === 's' || e.key === 'ArrowDown') input.down = false;
+        if (k === 'a' || e.key === 'ArrowLeft') input.left = false;
+        if (k === 'd' || e.key === 'ArrowRight') input.right = false;
+      });
+
+      document.getElementById('btn-chord').addEventListener('click', triggerChord);
+      document.getElementById('btn-dash').addEventListener('click', triggerDash);
+
+      // ==========================================
+      // 5. CORE MECHANICS: CHORD, DASH, PUZZLES, BOSS
+      // ==========================================
+      function spawnParticles(x, y, color, count = 14) {
+        for (let i = 0; i < count; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = 40 + Math.random() * 130;
+          state.particles.push({
+            x, y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            life: 0.55 + Math.random() * 0.4,
+            maxLife: 0.95,
+            color,
+            r: 2.5 + Math.random() * 3
+          });
+        }
+      }
+
+      function triggerShootingStar() {
+        state.shootingStar = {
+          x: W * 0.15,
+          y: H * 0.12,
+          vx: W * 0.14,
+          vy: H * 0.05,
+          life: 6.5
+        };
+      }
+
+      function triggerDash() {
+        if (!state.started) return;
+        initAudio();
+        const p = state.player;
+        if (p.dashCooldown > 0) return;
+        p.dashTimer = 0.22;
+        p.dashCooldown = 1.05;
+        playTone(620, 0.18, 'sine', 0.09);
+        spawnParticles(p.x, p.y, '#34d399', 10);
+      }
+
+      function triggerChord() {
+        if (!state.started) return;
+        initAudio();
+        const p = state.player;
+        const race = RACES[state.raceIdx];
+        const sp = SPHERES[state.sphereIdx];
+        const d = state.levelData;
+
+        playChordSound(state.sphereIdx, state.tamedSparks.size);
+        state.waves.push({
+          x: p.x,
+          y: p.y,
+          r: 14,
+          maxR: race.chordR,
+          color: sp.color,
+          alpha: 0.92
+        });
+
+        // 1. Catch Shooting Star if active
+        if (state.shootingStar) {
+          state.shootingStar = null;
+          p.speedBoost = 8;
+          spawnParticles(p.x, p.y, '#fde047', 24);
+          playFanfare();
+          showToast('🌠 Зоряний пил зібрано! Прискорення на 8 секунд!');
+        }
+
+        // 2. Wake Sleeping Cosmic Cats
+        d.cats.forEach(cat => {
+          if (Math.hypot(p.x - cat.x, p.y - cat.y) < race.chordR + 25) {
+            playPurr();
+            spawnParticles(cat.x, cat.y - 12, '#f472b6', 16);
+            if (!cat.purred) {
+              cat.purred = true;
+              state.hp = Math.min(state.maxHp, state.hp + 1);
+              updateHeartsUI();
+              showToast('🐱 Котик замуркотів і відновив +1 ❤️ Гармонії!');
+            } else {
+              showToast('🐱 Мур-р-р! Котик радіє твоїй музиці!');
+            }
+          }
+        });
+
+        // 3. Tame Sparks
+        d.sparks.forEach(sk => {
+          if (!state.tamedSparks.has(sk.id) && Math.hypot(p.x - sk.x, p.y - sk.y) < race.chordR + 30) {
+            state.tamedSparks.add(sk.id);
+            const info = ALL_SPARKS[sk.id];
+            document.getElementById('btn-sparks').textContent = `✨ Іскри (${state.tamedSparks.size}/6)`;
+            spawnParticles(sk.x, sk.y, info.color, 26);
+            playFanfare();
+            showToast(`✨ Приручено Іскру ${info.name} (${info.voice})!`);
+          }
+        });
+
+        // 4. Awaken Monoliths
+        d.monoliths.forEach(m => {
+          if (!m.active && Math.hypot(p.x - m.x, p.y - m.y) < race.chordR + 30) {
+            m.active = true;
+            m.opensBridge.forEach(bIdx => { if (d.bridges[bIdx]) d.bridges[bIdx].open = true; });
+            spawnParticles(m.x, m.y, '#38bdf8', 24);
+            playFanfare();
+            showToast('🗿 Моноліт пробуджено! Зоряний міст відкрито!');
+          }
+        });
+
+        // 5. Resonance Crystals (Level 2)
+        d.crystals.forEach(cr => {
+          if (cr.cooldown <= 0 && Math.hypot(p.x - cr.x, p.y - cr.y) < race.chordR + 20) {
+            cr.cooldown = 2.0;
+            state.waves.push({ x: cr.x, y: cr.y, r: 10, maxR: 230, color: '#e879f9', alpha: 0.95 });
+            playTone(880, 0.6, 'sine', 0.14);
+            // Crystal pulse opens first bridges on Level 2
+            if (d.bridges[0] && !d.bridges[0].open) {
+              d.bridges[0].open = true;
+              d.bridges[1].open = true;
+              playFanfare();
+              showToast('💎 Резонансний Кристал підсилив хвилю та відкрив мости!');
+            }
+          }
+        });
+
+        // 6. Melodic Totems (Level 2)
+        if (d.totems && !d.totems.solved) {
+          d.totems.stones.forEach((st, sIdx) => {
+            if (Math.hypot(p.x - st.x, p.y - st.y) < 75) {
+              st.lit = 0.8;
+              playTone(st.freq, 0.5, 'triangle', 0.16);
+              const expected = d.totems.sequence[d.totems.progress];
+              if (sIdx === expected) {
+                d.totems.progress++;
+                if (d.totems.progress >= d.totems.sequence.length) {
+                  d.totems.solved = true;
+                  d.totems.opensBridge.forEach(b => d.bridges[b].open = true);
+                  playFanfare();
+                  showToast('🎵 Мелодійні Тотеми розгадано! Шлях відкрито!');
+                } else {
+                  showToast(`🎵 Вірно! Нота ${d.totems.progress}/${d.totems.sequence.length} (Порядок: I → III → II)`);
+                }
+              } else {
+                d.totems.progress = 0;
+                playTone(150, 0.35, 'sawtooth', 0.12);
+                showToast('❌ Не та нота! Повтори порядок тотемів: I → III → II');
+              }
+            }
+          });
+        }
+
+        // 7. Chrono-Bells (Level 3)
+        if (d.bells && !d.bells.solved) {
+          d.bells.items.forEach(bell => {
+            if (Math.hypot(p.x - bell.x, p.y - bell.y) < 75) {
+              if (d.bells.timer <= 0) {
+                d.bells.timer = d.bells.maxTime;
+                d.bells.items.forEach(b => b.rung = false);
+              }
+              if (!bell.rung) {
+                bell.rung = true;
+                playTone(784, 0.55, 'sine', 0.16);
+                spawnParticles(bell.x, bell.y, '#2dd4bf', 18);
+                const left = d.bells.items.filter(b => !b.rung).length;
+                if (left === 0) {
+                  d.bells.solved = true;
+                  d.bells.opensBridge.forEach(b => d.bridges[b].open = true);
+                  playFanfare();
+                  showToast('🔔 Усі Хроно-Дзвони задзвеніли вчасно! Міст відкрито!');
+                } else {
+                  showToast(`🔔 Дзвін активовано! Залишилось дзвонів: ${left}`);
+                }
+              }
+            }
+          });
+        }
+
+        // 8. Disperse Shadow Wanderers (Level 3)
+        d.shadows.forEach(sh => {
+          if (sh.stunned <= 0 && Math.hypot(p.x - sh.x, p.y - sh.y) < race.chordR + 25) {
+            sh.stunned = 6.5;
+            spawnParticles(sh.x, sh.y, '#94a3b8', 20);
+            playTone(587.33, 0.4, 'sine', 0.13);
+            showToast('👻 Тіньового Блукача розсіяно музикою!');
+          }
+        });
+
+        // 9. Timbre Altars (Level 4)
+        d.altars.forEach(alt => {
+          if (!alt.active && Math.hypot(p.x - alt.x, p.y - alt.y) < 85) {
+            if (state.sphereIdx === alt.reqSphere) {
+              alt.active = true;
+              spawnParticles(alt.x, alt.y, SPHERES[alt.reqSphere].color, 24);
+              playFanfare();
+              if (d.altars.every(a => a.active)) {
+                alt.opensBridge.forEach(b => d.bridges[b].open = true);
+                showToast('🎚️ Обидва Алтарі Сфер резонують! Міст відкрито!');
+              } else {
+                showToast(`🎚️ Алтар ${SPHERES[alt.reqSphere].full} активовано!`);
+              }
+            } else {
+              playTone(165, 0.3, 'sawtooth', 0.11);
+              showToast(`🎚️ Потрібна сфера: ${SPHERES[alt.reqSphere].full}! Зміни її кнопкою знизу зліва.`);
+            }
+          }
+        });
+
+        // 10. Resonance Prisms (Level 4)
+        if (d.prisms && !d.prisms.solved) {
+          let rotated = false;
+          d.prisms.mirrors.forEach(m => {
+            if (Math.hypot(p.x - m.x, p.y - m.y) < 75) {
+              m.dir = (m.dir + 1) % 4;
+              rotated = true;
+              playTone(660 + m.dir * 80, 0.3, 'triangle', 0.14);
+              spawnParticles(m.x, m.y, '#fbbf24', 14);
+            }
+          });
+          if (rotated) {
+            if (d.prisms.mirrors.every(m => m.dir === m.targetDir)) {
+              d.prisms.solved = true;
+              d.prisms.opensBridge.forEach(b => d.bridges[b].open = true);
+              playFanfare();
+              showToast('💠 Промінь Призм досяг Моноліту! Міст відкрито!');
+            } else {
+              showToast('💠 Призму повернуто! Вирівняй промінь горизонтально (→ →).');
+            }
+          }
+        }
+
+        // 11. BOSS BATTLE: Great Resonance (Level 5)
+        if (d.boss && !d.boss.defeated) {
+          const boss = d.boss;
+          if (boss.shieldActive) {
+            let brokeOrb = false;
+            boss.noteOrbs.forEach(orb => {
+              if (!orb.alive) return;
+              const ox = boss.x + Math.cos(orb.angle) * 125;
+              const oy = boss.y + Math.sin(orb.angle) * 125;
+              if (Math.hypot(p.x - ox, p.y - oy) < race.chordR + 28) {
+                if (state.sphereIdx === boss.reqSphere) {
+                  orb.alive = false;
+                  brokeOrb = true;
+                  spawnParticles(ox, oy, SPHERES[boss.reqSphere].color, 22);
+                  playTone(784, 0.45, 'triangle', 0.16);
+                } else {
+                  playTone(155, 0.3, 'sawtooth', 0.12);
+                  showToast(`🔮 Зміни Сферу на ${SPHERES[boss.reqSphere].full}, щоб розбити Ноту!`);
+                }
+              }
+            });
+            if (brokeOrb && boss.noteOrbs.every(o => !o.alive)) {
+              boss.shieldActive = false;
+              playFanfare();
+              showToast('💥 Щит Великого Резонансу впав! Підійди та вдар АКОРДОМ по Ядру!');
+              updateBossUI();
+            }
+          } else {
+            // Shield is down — hit Boss Core!
+            if (Math.hypot(p.x - boss.x, p.y - boss.y) < race.chordR + 55) {
+              boss.hp = Math.max(0, boss.hp - 1);
+              boss.hitFlash = 0.4;
+              spawnParticles(boss.x, boss.y, '#f472b6', 32);
+              playTone(523.25, 0.5, 'triangle', 0.18);
+              if (boss.hp <= 0) {
+                boss.defeated = true;
+                playFanfare();
+                spawnParticles(boss.x, boss.y, '#fde047', 65);
+                showToast('🏆 ПЕРЕМОГА! Великий Резонанс гармонізовано! Всі світи Ефіру врятовані!');
+              } else {
+                // Advance phase & switch required sphere color
+                boss.phase = boss.hp <= 3 ? 3 : (boss.hp <= 6 ? 2 : 1);
+                boss.reqSphere = (boss.reqSphere + 1) % 3;
+                spawnBossNoteOrbs(boss);
+                showToast(`🔮 Нова фаза боса! Налаштуй сферу: ${SPHERES[boss.reqSphere].full}`);
+              }
+              updateBossUI();
+            }
+          }
+        }
+
+        checkPortalUnlock();
+      }
+
+      function checkPortalUnlock() {
+        const d = state.levelData;
+        if (!d) return;
+        const allBridgesOpen = d.bridges.every(b => b.open);
+        const bossClear = !d.boss || d.boss.defeated;
+        d.portal.active = allBridgesOpen && bossClear;
+      }
+
+      // ==========================================
+      // 6. POSITION VALIDATION (ISLANDS & BRIDGES)
+      // ==========================================
+      function isPointWalkable(x, y) {
+        const d = state.levelData;
+        if (!d) return true;
+        for (const isl of d.islands) {
+          const dx = (x - isl.x) / (isl.rx - 14);
+          const dy = (y - isl.y) / (isl.ry - 14);
+          if (dx * dx + dy * dy <= 1) return true;
+        }
+        for (const br of d.bridges) {
+          if (!br.open) continue;
+          const a = d.islands[br.from];
+          const b = d.islands[br.to];
+          // Distance from point to segment AB
+          const abx = b.x - a.x, aby = b.y - a.y;
+          const len2 = abx * abx + aby * aby;
+          const t = Math.max(0, Math.min(1, ((x - a.x) * abx + (y - a.y) * aby) / len2));
+          const px = a.x + t * abx;
+          const py = a.y + t * aby;
+          if (Math.hypot(x - px, y - py) <= 34) return true;
+        }
+        return false;
+      }
+
+      // ==========================================
+      // 7. UPDATE LOOP
+      // ==========================================
+      function update(dt) {
+        state.time += dt;
+
+        // Shooting star timer
+        state.starTimer -= dt;
+        if (state.starTimer <= 0 && !state.shootingStar) {
+          state.starTimer = 22 + Math.random() * 14;
+          if (state.started) triggerShootingStar();
+        }
+        if (state.shootingStar) {
+          state.shootingStar.x += state.shootingStar.vx * dt;
+          state.shootingStar.y += state.shootingStar.vy * dt;
+          state.shootingStar.life -= dt;
+          if (state.shootingStar.life <= 0) state.shootingStar = null;
+        }
+
+        // Update waves & particles
+        state.waves.forEach(w => {
+          w.r += 340 * dt;
+          w.alpha = Math.max(0, 1 - w.r / w.maxR);
+        });
+        state.waves = state.waves.filter(w => w.r < w.maxR);
+
+        state.particles.forEach(pt => {
+          pt.x += pt.vx * dt;
+          pt.y += pt.vy * dt;
+          pt.life -= dt;
+        });
+        state.particles = state.particles.filter(pt => pt.life > 0);
+
+        if (!state.started || !state.levelData) return;
+
+        const p = state.player;
+        const d = state.levelData;
+        const race = RACES[state.raceIdx];
+
+        if (p.dashCooldown > 0) p.dashCooldown -= dt;
+        if (p.dashTimer > 0) p.dashTimer -= dt;
+        if (p.invuln > 0) p.invuln -= dt;
+        if (p.speedBoost > 0) p.speedBoost -= dt;
+
+        let mx = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+        let my = (input.down ? 1 : 0) - (input.up ? 1 : 0);
+        const len = Math.hypot(mx, my);
+        if (len > 0) { mx /= len; my /= len; }
+
+        const mult = (p.dashTimer > 0 ? 2.5 : 1) * (p.speedBoost > 0 ? 1.38 : 1);
+        const spd = race.speed * mult;
+
+        const nx = p.x + mx * spd * dt;
+        const ny = p.y + my * spd * dt;
+
+        if (isPointWalkable(nx, p.y)) p.x = nx;
+        if (isPointWalkable(p.x, ny)) p.y = ny;
+
+        if (len > 0) {
+          p.stepTimer -= dt;
+          if (p.stepTimer <= 0) {
+            p.stepTimer = 0.34;
+            playTone(145 + Math.random() * 25, 0.08, 'sine', 0.03);
+          }
+        }
+
+        // Cooldowns on Crystals & Totems
+        d.crystals.forEach(cr => { if (cr.cooldown > 0) cr.cooldown -= dt; });
+        if (d.totems) d.totems.stones.forEach(st => { if (st.lit > 0) st.lit -= dt; });
+
+        // Chrono-Bells countdown
+        if (d.bells && !d.bells.solved && d.bells.timer > 0) {
+          d.bells.timer -= dt;
+          if (d.bells.timer <= 0) {
+            d.bells.timer = 0;
+            d.bells.items.forEach(b => b.rung = false);
+            showToast('⏳ Час вийшов! Спробуй задзвонити у Хроно-Дзвони знову.');
+          }
+        }
+
+        // Shadow Wanderers patrol & contact check
+        d.shadows.forEach(sh => {
+          if (sh.stunned > 0) {
+            sh.stunned -= dt;
+            return;
+          }
+          sh.angle += dt * 1.4;
+          sh.x = sh.baseX + Math.cos(sh.angle) * 55;
+          sh.y = sh.baseY + Math.sin(sh.angle * 0.8) * 38;
+          if (p.invuln <= 0 && p.dashTimer <= 0 && Math.hypot(p.x - sh.x, p.y - sh.y) < 30) {
+            p.invuln = 1.5;
+            state.hp = Math.max(1, state.hp - 1);
+            updateHeartsUI();
+            playTone(130, 0.35, 'sawtooth', 0.14);
+            showToast('👻 Тінь торкнулася тебе! Розсій її кнопкою 🎸 АКОРД!');
+          }
+        });
+
+        // Boss AI (Level 5)
+        if (d.boss && !d.boss.defeated) {
+          const boss = d.boss;
+          if (boss.hitFlash > 0) boss.hitFlash -= dt;
+          boss.orbitAngle += dt * (1.2 + boss.phase * 0.35);
+          boss.noteOrbs.forEach((orb, idx) => {
+            orb.angle = boss.orbitAngle + (idx / boss.noteOrbs.length) * Math.PI * 2;
+          });
+
+          boss.attackTimer -= dt;
+          if (boss.attackTimer <= 0) {
+            boss.attackTimer = Math.max(2.1, 3.8 - boss.phase * 0.45);
+            boss.shockwaves.push({ r: 42, maxR: 340, hit: false });
+            playTone(165, 0.45, 'sawtooth', 0.11);
+          }
+
+          boss.shockwaves.forEach(sw => {
+            sw.r += (135 + boss.phase * 25) * dt;
+            const dist = Math.hypot(p.x - boss.x, p.y - boss.y);
+            if (!sw.hit && Math.abs(dist - sw.r) < 14 && p.dashTimer <= 0 && p.invuln <= 0) {
+              sw.hit = true;
+              p.invuln = 1.4;
+              state.hp = Math.max(1, state.hp - 1);
+              updateHeartsUI();
+              playTone(120, 0.4, 'sawtooth', 0.15);
+              showToast('💥 Хвиля Великого Резонансу! Використовуй ⚡ РИВОК, щоб перестрибнути хвилю!');
+            }
+          });
+          boss.shockwaves = boss.shockwaves.filter(sw => sw.r < sw.maxR);
+        }
+
+        // Portal transition to next level
+        checkPortalUnlock();
+        if (d.portal.active && Math.hypot(p.x - d.portal.x, p.y - d.portal.y) < 38) {
+          if (state.levelIdx < LEVELS_META.length - 1) {
+            playFanfare();
+            buildLevel(state.levelIdx + 1);
+          }
+        }
+      }
+
+      // ==========================================
+      // 8. RENDERING (3D ISLANDS, AURORA, RADAR)
+      // ==========================================
+      function drawBackground(meta) {
+        const grad = ctx.createLinearGradient(0, 0, 0, H);
+        grad.addColorStop(0, meta.skyTop);
+        grad.addColorStop(1, meta.skyBot);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, W, H);
+
+        // Twinkling Stars (Parallax)
+        ctx.fillStyle = '#ffffff';
+        for (let i = 0; i < 65; i++) {
+          const sx = ((i * 197) % W - state.player.x * 0.06 + W * 4) % W;
+          const sy = ((i * 131) % H - state.player.y * 0.06 + H * 4) % H;
+          const alpha = 0.25 + 0.55 * Math.sin(state.time * 2 + i);
+          ctx.globalAlpha = Math.max(0.1, alpha);
+          ctx.beginPath();
+          ctx.arc(sx, sy, (i % 3 === 0 ? 1.8 : 1.1), 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        // Northern Lights (Aurora ribbons)
+        for (let a = 0; a < 2; a++) {
+          ctx.beginPath();
+          ctx.moveTo(0, H * (0.18 + a * 0.08));
+          for (let x = 0; x <= W; x += 60) {
+            const y = H * (0.18 + a * 0.08) + Math.sin(x * 0.006 + state.time * 0.8 + a * 2) * 28;
+            ctx.lineTo(x, y);
+          }
+          ctx.lineTo(W, 0);
+          ctx.lineTo(0, 0);
+          ctx.closePath();
+          ctx.fillStyle = a === 0 ? meta.aurora1 : meta.aurora2;
+          ctx.fill();
+        }
+
+        // Shooting Star
+        if (state.shootingStar) {
+          const s = state.shootingStar;
+          const tailGrad = ctx.createLinearGradient(s.x, s.y, s.x - 95, s.y - 35);
+          tailGrad.addColorStop(0, '#fef08a');
+          tailGrad.addColorStop(1, 'rgba(254, 240, 138, 0)');
+          ctx.strokeStyle = tailGrad;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(s.x, s.y);
+          ctx.lineTo(s.x - 95, s.y - 35);
+          ctx.stroke();
+
+          ctx.fillStyle = '#fff';
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, 4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      function drawIsland3D(isl, meta) {
+        // 3D Rocky Underbelly & Stalactites
+        ctx.fillStyle = meta.rockColor;
+        ctx.beginPath();
+        ctx.moveTo(isl.x - isl.rx + 10, isl.y + 8);
+        ctx.lineTo(isl.x - isl.rx * 0.55, isl.y + isl.ry + 68);
+        ctx.lineTo(isl.x, isl.y + isl.ry + 92);
+        ctx.lineTo(isl.x + isl.rx * 0.55, isl.y + isl.ry + 65);
+        ctx.lineTo(isl.x + isl.rx - 10, isl.y + 8);
+        ctx.closePath();
+        ctx.fill();
+
+        // Glowing Ether Veins on the rock base
+        ctx.strokeStyle = meta.islandRim;
+        ctx.globalAlpha = 0.35 + 0.2 * Math.sin(state.time * 2.5);
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(isl.x - isl.rx * 0.35, isl.y + isl.ry * 0.65);
+        ctx.lineTo(isl.x - 18, isl.y + isl.ry + 55);
+        ctx.lineTo(isl.x + 25, isl.y + isl.ry + 32);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+
+        // Island Top Surface
+        const surfGrad = ctx.createRadialGradient(isl.x, isl.y - 20, 20, isl.x, isl.y, isl.rx);
+        surfGrad.addColorStop(0, meta.islandTop);
+        surfGrad.addColorStop(1, '#0b192c');
+        ctx.fillStyle = surfGrad;
+        ctx.beginPath();
+        ctx.ellipse(isl.x, isl.y, isl.rx, isl.ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = meta.islandRim;
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        // Island Name Label
+        ctx.fillStyle = 'rgba(226, 232, 240, 0.5)';
+        ctx.font = '600 11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(isl.name, isl.x, isl.y + isl.ry - 16);
+      }
+
+      function drawRadar() {
+        const d = state.levelData;
+        if (!d) return;
+        const size = 96;
+        const rx = W - size - 14;
+        const ry = 14;
+
+        ctx.save();
+        ctx.fillStyle = 'rgba(10, 16, 36, 0.76)';
+        ctx.strokeStyle = 'rgba(125, 211, 252, 0.38)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(rx, ry, size, size, 16);
+        ctx.fill();
+        ctx.stroke();
+
+        const cx = rx + size / 2;
+        const cy = ry + size / 2;
+        const scale = 0.036;
+
+        // Islands on radar
+        d.islands.forEach(isl => {
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
+          ctx.beginPath();
+          ctx.ellipse(
+            cx + (isl.x - state.player.x) * scale,
+            cy + (isl.y - state.player.y) * scale,
+            isl.rx * scale,
+            isl.ry * scale,
+            0, 0, Math.PI * 2
+          );
+          ctx.fill();
+        });
+
+        // Monoliths / Boss / Portal dots
+        d.monoliths.forEach(m => {
+          ctx.fillStyle = m.active ? '#34d399' : '#38bdf8';
+          ctx.fillRect(cx + (m.x - state.player.x) * scale - 2, cy + (m.y - state.player.y) * scale - 2, 4, 4);
+        });
+        if (d.boss && !d.boss.defeated) {
+          ctx.fillStyle = '#f472b6';
+          ctx.beginPath();
+          ctx.arc(cx + (d.boss.x - state.player.x) * scale, cy + (d.boss.y - state.player.y) * scale, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        if (d.portal.active) {
+          ctx.fillStyle = '#fde047';
+          ctx.beginPath();
+          ctx.arc(cx + (d.portal.x - state.player.x) * scale, cy + (d.portal.y - state.player.y) * scale, 4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Player dot in center
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(cx, cy, 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function render() {
+        const meta = LEVELS_META[state.levelIdx];
+        drawBackground(meta);
+
+        const d = state.levelData;
+        if (!d) return;
+
+        ctx.save();
+        ctx.translate(W / 2 - state.player.x, H / 2 - state.player.y);
+
+        // 1. Starlight Bridges
+        d.bridges.forEach(br => {
+          const a = d.islands[br.from];
+          const b = d.islands[br.to];
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+          if (br.open) {
+            ctx.strokeStyle = 'rgba(125, 211, 252, 0.45)';
+            ctx.lineWidth = 42;
+            ctx.stroke();
+            ctx.strokeStyle = '#e0f2fe';
+            ctx.lineWidth = 3;
+            ctx.setLineDash([10, 8]);
+            ctx.stroke();
+            ctx.setLineDash([]);
+          } else {
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([6, 10]);
+            ctx.stroke();
+            ctx.setLineDash([]);
+          }
+        });
+
+        // 2. 3D Floating Islands
+        d.islands.forEach(isl => drawIsland3D(isl, meta));
+
+        // 3. Decorative swaying grass, flowers & crystals
+        d.decor.forEach(dec => {
+          const sway = Math.sin(state.time * 2.4 + dec.phase) * 3;
+          if (dec.kind === 'grass') {
+            ctx.strokeStyle = 'rgba(52, 211, 153, 0.55)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(dec.x, dec.y);
+            ctx.lineTo(dec.x + sway, dec.y - 10);
+            ctx.stroke();
+          } else if (dec.kind === 'flower') {
+            ctx.fillStyle = '#f472b6';
+            ctx.beginPath();
+            ctx.arc(dec.x + sway * 0.5, dec.y - 5, 3, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            ctx.fillStyle = 'rgba(192, 132, 252, 0.65)';
+            ctx.beginPath();
+            ctx.moveTo(dec.x, dec.y - 12);
+            ctx.lineTo(dec.x + 5, dec.y);
+            ctx.lineTo(dec.x - 5, dec.y);
+            ctx.closePath();
+            ctx.fill();
+          }
+        });
+
+        // 4. Star Portal
+        if (d.portal) {
+          const pt = d.portal;
+          ctx.save();
+          ctx.translate(pt.x, pt.y);
+          ctx.rotate(state.time * 1.5);
+          ctx.strokeStyle = pt.active ? '#fde047' : 'rgba(148, 163, 184, 0.35)';
+          ctx.lineWidth = pt.active ? 4 : 2;
+          ctx.beginPath();
+          ctx.arc(0, 0, 26, 0, Math.PI * 2);
+          ctx.stroke();
+          if (pt.active) {
+            ctx.fillStyle = 'rgba(253, 224, 71, 0.25)';
+            ctx.beginPath();
+            ctx.arc(0, 0, 22, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+          ctx.fillStyle = pt.active ? '#fef08a' : '#94a3b8';
+          ctx.font = '700 11px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(pt.active ? '🌀 ПОРТАЛ ДАЛІ' : '🔒 Портал', pt.x, pt.y - 34);
+        }
+
+        // 5. Monoliths
+        d.monoliths.forEach(m => {
+          ctx.fillStyle = m.active ? '#38bdf8' : '#334155';
+          ctx.strokeStyle = m.active ? '#e0f2fe' : '#64748b';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(m.x - 14, m.y - 34, 28, 44, 6);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#fff';
+          ctx.font = '14px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(m.active ? '✨' : '🎵', m.x, m.y - 8);
+        });
+
+        // 6. Resonance Crystals (Level 2)
+        d.crystals.forEach(cr => {
+          ctx.fillStyle = cr.cooldown > 0 ? '#a855f7' : '#e879f9';
+          ctx.beginPath();
+          ctx.moveTo(cr.x, cr.y - 22);
+          ctx.lineTo(cr.x + 14, cr.y);
+          ctx.lineTo(cr.x, cr.y + 14);
+          ctx.lineTo(cr.x - 14, cr.y);
+          ctx.closePath();
+          ctx.fill();
+        });
+
+        // 7. Melodic Totems (Level 2)
+        if (d.totems) {
+          d.totems.stones.forEach(st => {
+            ctx.fillStyle = d.totems.solved ? '#34d399' : (st.lit > 0 ? '#fde047' : '#4c1d95');
+            ctx.strokeStyle = '#c4b5fd';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(st.x, st.y, 20, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#fff';
+            ctx.font = '700 13px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(st.label, st.x, st.y + 5);
+          });
+        }
+
+        // 8. Chrono-Bells (Level 3)
+        if (d.bells) {
+          d.bells.items.forEach(b => {
+            ctx.fillStyle = (d.bells.solved || b.rung) ? '#2dd4bf' : '#1e293b';
+            ctx.strokeStyle = '#5eead4';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.arc(b.x, b.y, 19, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.font = '15px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('🔔', b.x, b.y + 5);
+          });
+          if (d.bells.timer > 0 && !d.bells.solved) {
+            ctx.fillStyle = '#fde047';
+            ctx.font = '800 15px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(`⏳ ${d.bells.timer.toFixed(1)}с`, 480, -145);
+          }
+        }
+
+        // 9. Shadow Wanderers (Level 3)
+        d.shadows.forEach(sh => {
+          if (sh.stunned > 0) return;
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+          ctx.strokeStyle = '#a855f7';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(sh.x, sh.y, 18, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#f43f5e';
+          ctx.fillRect(sh.x - 6, sh.y - 3, 4, 4);
+          ctx.fillRect(sh.x + 2, sh.y - 3, 4, 4);
+        });
+
+        // 10. Timbre Altars & Prisms (Level 4)
+        d.altars.forEach(alt => {
+          const sp = SPHERES[alt.reqSphere];
+          ctx.fillStyle = alt.active ? sp.color : 'rgba(15, 23, 42, 0.85)';
+          ctx.strokeStyle = sp.color;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(alt.x, alt.y, 22, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.font = '15px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(sp.orb, alt.x, alt.y + 5);
+        });
+
+        if (d.prisms) {
+          const pr = d.prisms;
+          ctx.strokeStyle = pr.solved ? '#fde047' : 'rgba(253, 224, 71, 0.45)';
+          ctx.lineWidth = pr.solved ? 5 : 2.5;
+          ctx.beginPath();
+          ctx.moveTo(pr.source.x, pr.source.y);
+          pr.mirrors.forEach(m => ctx.lineTo(m.x, m.y));
+          if (pr.solved) ctx.lineTo(pr.target.x, pr.target.y);
+          ctx.stroke();
+
+          pr.mirrors.forEach(m => {
+            ctx.save();
+            ctx.translate(m.x, m.y);
+            ctx.rotate((m.dir * Math.PI) / 2);
+            ctx.fillStyle = m.dir === m.targetDir ? '#fde047' : '#38bdf8';
+            ctx.fillRect(-13, -13, 26, 26);
+            ctx.fillStyle = '#0f172a';
+            ctx.font = '800 13px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('→', 0, 5);
+            ctx.restore();
+          });
+        }
+
+        // 11. Sleeping Cosmic Cats
+        d.cats.forEach(cat => {
+          ctx.font = '22px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('🐱', cat.x, cat.y);
+          ctx.fillStyle = '#fbcfe8';
+          ctx.font = '10px sans-serif';
+          ctx.fillText(cat.purred ? '💕' : 'zZz', cat.x + 14, cat.y - 12);
+        });
+
+        // 12. Wild Sparks
+        d.sparks.forEach(sk => {
+          if (state.tamedSparks.has(sk.id)) return;
+          const info = ALL_SPARKS[sk.id];
+          const bob = Math.sin(state.time * 4 + sk.id) * 6;
+          ctx.fillStyle = info.color;
+          ctx.beginPath();
+          ctx.arc(sk.x, sk.y + bob, 11, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#fff';
+          ctx.font = '11px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(`✨ ${info.name}`, sk.x, sk.y - 18 + bob);
+        });
+
+        // 13. BOSS: Great Resonance (Level 5)
+        if (d.boss && !d.boss.defeated) {
+          const boss = d.boss;
+          const sp = SPHERES[boss.reqSphere];
+
+          // Shockwaves
+          boss.shockwaves.forEach(sw => {
+            ctx.strokeStyle = 'rgba(244, 114, 182, 0.78)';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.arc(boss.x, boss.y, sw.r, 0, Math.PI * 2);
+            ctx.stroke();
+          });
+
+          // Boss Core
+          const coreGrad = ctx.createRadialGradient(boss.x, boss.y, 10, boss.x, boss.y, 58);
+          coreGrad.addColorStop(0, boss.hitFlash > 0 ? '#ffffff' : '#f472b6');
+          coreGrad.addColorStop(1, '#4c1d95');
+          ctx.fillStyle = coreGrad;
+          ctx.beginPath();
+          ctx.arc(boss.x, boss.y, 54 + Math.sin(state.time * 4) * 3, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Shield Ring
+          if (boss.shieldActive) {
+            ctx.strokeStyle = sp.color;
+            ctx.lineWidth = 5;
+            ctx.beginPath();
+            ctx.arc(boss.x, boss.y, 76, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+
+          // Orbiting Note-Spheres
+          boss.noteOrbs.forEach(orb => {
+            if (!orb.alive) return;
+            const ox = boss.x + Math.cos(orb.angle) * 125;
+            const oy = boss.y + Math.sin(orb.angle) * 125;
+            ctx.fillStyle = sp.color;
+            ctx.beginPath();
+            ctx.arc(ox, oy, 20, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#fff';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.fillStyle = '#0f172a';
+            ctx.font = '800 18px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(orb.symbol, ox, oy + 6);
+          });
+        }
+
+        // 14. Chord Waves & Particles
+        state.waves.forEach(w => {
+          ctx.strokeStyle = w.color;
+          ctx.globalAlpha = w.alpha;
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.arc(w.x, w.y, w.r, 0, Math.PI * 2);
+          ctx.stroke();
+        });
+        ctx.globalAlpha = 1;
+
+        state.particles.forEach(pt => {
+          ctx.fillStyle = pt.color;
+          ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        ctx.globalAlpha = 1;
+
+        // 15. Tamed Sparks orbiting the Player
+        let orbitIdx = 0;
+        state.tamedSparks.forEach(id => {
+          const info = ALL_SPARKS[id];
+          const ang = state.time * 2.5 + orbitIdx * 1.1;
+          const sx = state.player.x + Math.cos(ang) * 34;
+          const sy = state.player.y + Math.sin(ang) * 26 - 8;
+          ctx.fillStyle = info.color;
+          ctx.beginPath();
+          ctx.arc(sx, sy, 6.5, 0, Math.PI * 2);
+          ctx.fill();
+          orbitIdx++;
+        });
+
+        // 16. Player Character
+        const p = state.player;
+        const race = RACES[state.raceIdx];
+        const sp = SPHERES[state.sphereIdx];
+
+        // Active Sphere Aura around Player
+        ctx.strokeStyle = sp.color;
+        ctx.globalAlpha = 0.45;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 22, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+
+        // Cloak & Body
+        ctx.fillStyle = race.cloak;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y + 3, 14, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = race.body;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y - 4, 10, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Ether Guitar icon beside character
+        ctx.font = '14px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('🎸', p.x + 12, p.y + 4);
+
+        ctx.restore();
+
+        // Top-right Live Mini-Radar
+        drawRadar();
+      }
+
+      let lastTime = performance.now();
+      function loop(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+        update(dt);
+        render();
+        requestAnimationFrame(loop);
+      }
+
+      updateSphereButton();
+      updateHeartsUI();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
