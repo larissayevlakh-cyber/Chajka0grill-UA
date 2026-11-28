@@ -8,8 +8,8 @@ const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
 
 function resize() {
-  const W = window.innerWidth;
-  const H = window.innerHeight;
+  const W = window.visualViewport ? window.visualViewport.width : window.innerWidth;
+  const H = window.visualViewport ? window.visualViewport.height : window.innerHeight;
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   viewport.width = W;
   viewport.height = H;
@@ -19,6 +19,9 @@ function resize() {
 }
 
 window.addEventListener('resize', resize);
+if (window.visualViewport) {
+  window.visualViewport.addEventListener('resize', resize);
+}
 resize();
 
 initUI({

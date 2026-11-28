@@ -107,9 +107,9 @@ function drawRadar(ctx) {
   const d = state.levelData;
   if (!d) return;
   const W = viewport.width;
-  const size = 96;
-  const rx = W - size - 14;
-  const ry = 14;
+  const size = W < 440 ? 78 : 96;
+  const rx = W - size - 12;
+  const ry = 12;
 
   ctx.save();
   ctx.fillStyle = 'rgba(10, 16, 36, 0.76)';

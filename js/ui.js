@@ -62,7 +62,10 @@ export function updateSparksCountUI() {
 }
 
 export function initUI({ levelsMeta, onStartGame, onSelectLevel, onTriggerChord, onTriggerDash, onTriggerShootingStar }) {
-  document.getElementById('btn-sphere').addEventListener('click', cycleSphere);
+  document.getElementById('btn-sphere').addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    cycleSphere();
+  });
 
   // Race selection
   document.querySelectorAll('.race-card').forEach(card => {
@@ -172,21 +175,77 @@ export function initUI({ levelsMeta, onStartGame, onSelectLevel, onTriggerChord,
     document.getElementById('btn-bard').classList.remove('active');
   });
 
-  // Directional Input (Touch + Mouse + Keyboard)
-  function bindDirButton(id, dir) {
-    const el = document.getElementById(id);
-    const start = (e) => { e.preventDefault(); initAudio(); input[dir] = true; el.classList.add('pressed'); };
-    const end = (e) => { e.preventDefault(); input[dir] = false; el.classList.remove('pressed'); };
-    el.addEventListener('touchstart', start, { passive: false });
-    el.addEventListener('touchend', end, { passive: false });
-    el.addEventListener('touchcancel', end, { passive: false });
-    el.addEventListener('mousedown', start);
-    window.addEventListener('mouseup', () => { input[dir] = false; el.classList.remove('pressed'); });
+  // Multi-touch D-Pad with smooth thumb sliding (mobile) + click/hold (PC)
+  const dpadEl = document.querySelector('.dpad');
+  const dirButtons = {
+    up: document.getElementById('btn-up'),
+    down: document.getElementById('btn-down'),
+    left: document.getElementById('btn-left'),
+    right: document.getElementById('btn-right')
+  };
+  let dpadPointerId = null;
+
+  function setDpadDirections(up, down, left, right) {
+    input.up = up;
+    input.down = down;
+    input.left = left;
+    input.right = right;
+    dirButtons.up.classList.toggle('pressed', up);
+    dirButtons.down.classList.toggle('pressed', down);
+    dirButtons.left.classList.toggle('pressed', left);
+    dirButtons.right.classList.toggle('pressed', right);
   }
-  bindDirButton('btn-up', 'up');
-  bindDirButton('btn-down', 'down');
-  bindDirButton('btn-left', 'left');
-  bindDirButton('btn-right', 'right');
+
+  function updateDpadFromPoint(clientX, clientY) {
+    const rect = dpadEl.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const dx = clientX - cx;
+    const dy = clientY - cy;
+    const deadZone = rect.width * 0.1;
+    if (Math.hypot(dx, dy) < deadZone) {
+      setDpadDirections(false, false, false, false);
+      return;
+    }
+    const threshold = rect.width * 0.14;
+    setDpadDirections(
+      dy < -threshold,
+      dy > threshold,
+      dx < -threshold,
+      dx > threshold
+    );
+  }
+
+  dpadEl.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    initAudio();
+    dpadPointerId = e.pointerId;
+    if (dpadEl.setPointerCapture) {
+      try { dpadEl.setPointerCapture(e.pointerId); } catch (_) {}
+    }
+    updateDpadFromPoint(e.clientX, e.clientY);
+  });
+
+  dpadEl.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== dpadPointerId) return;
+    e.preventDefault();
+    updateDpadFromPoint(e.clientX, e.clientY);
+  });
+
+  const endDpad = (e) => {
+    if (e.pointerId !== dpadPointerId) return;
+    dpadPointerId = null;
+    setDpadDirections(false, false, false, false);
+  };
+  dpadEl.addEventListener('pointerup', endDpad);
+  dpadEl.addEventListener('pointercancel', endDpad);
+
+  // Unlock Web Audio reliably on iOS/Android first touch end as well
+  window.addEventListener('touchend', initAudio, { passive: true });
+  window.addEventListener('blur', () => {
+    dpadPointerId = null;
+    setDpadDirections(false, false, false, false);
+  });
 
   window.addEventListener('keydown', (e) => {
     const k = e.key.toLowerCase();
@@ -197,6 +256,13 @@ export function initUI({ levelsMeta, onStartGame, onSelectLevel, onTriggerChord,
     if (e.code === 'Space') { e.preventDefault(); onTriggerChord(); }
     if (k === 'shift') onTriggerDash();
     if (k === 'q' || k === 'e') cycleSphere();
+    if (k >= '1' && k <= '8') {
+      const fb = document.getElementById('fretboard');
+      if (fb.classList.contains('open')) {
+        const keyBtn = document.querySelectorAll('#fret-keys .fret-key')[Number(k) - 1];
+        if (keyBtn) keyBtn.click();
+      }
+    }
   });
   window.addEventListener('keyup', (e) => {
     const k = e.key.toLowerCase();
@@ -206,6 +272,13 @@ export function initUI({ levelsMeta, onStartGame, onSelectLevel, onTriggerChord,
     if (k === 'd' || e.key === 'ArrowRight') input.right = false;
   });
 
-  document.getElementById('btn-chord').addEventListener('click', onTriggerChord);
-  document.getElementById('btn-dash').addEventListener('click', onTriggerDash);
+  // Instant multi-touch response on action buttons (works alongside D-pad hold)
+  document.getElementById('btn-chord').addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    onTriggerChord();
+  });
+  document.getElementById('btn-dash').addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    onTriggerDash();
+  });
 }

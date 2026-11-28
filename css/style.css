@@ -5,11 +5,14 @@
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
 }
 html, body {
   width: 100%;
   height: 100%;
+  height: 100dvh;
   overflow: hidden;
+  overscroll-behavior: none;
   background: #070b19;
   font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
   color: #eef4ff;
@@ -391,7 +394,10 @@ canvas {
   padding: 20px;
   width: min(440px, 95vw);
   max-height: 88vh;
+  max-height: 88dvh;
   overflow-y: auto;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
   text-align: center;
 }
@@ -496,4 +502,126 @@ canvas {
 .badge.boss {
   background: rgba(244, 114, 182, 0.25);
   color: #f9a8d4;
+}
+
+/* Responsive adjustments for narrow phones */
+@media (max-width: 440px) {
+  .top-left {
+    max-width: calc(100% - 96px);
+  }
+  .hud-btn {
+    padding: 5px 9px;
+    font-size: 11px;
+  }
+  .hearts-box {
+    padding: 3px 8px;
+    font-size: 11.5px;
+  }
+  .location-banner {
+    font-size: 11px;
+  }
+  .location-banner strong {
+    font-size: 12px;
+  }
+  .left-cluster {
+    gap: 8px;
+  }
+  .dpad {
+    width: 108px;
+    height: 108px;
+  }
+  .dpad-btn {
+    width: 36px;
+    height: 36px;
+    font-size: 14px;
+    border-radius: 10px;
+  }
+  #btn-up    { top: 0; left: 36px; }
+  #btn-down  { bottom: 0; left: 36px; }
+  #btn-left  { top: 36px; left: 0; }
+  #btn-right { top: 36px; right: 0; }
+  .dpad-center {
+    top: 39px;
+    left: 39px;
+    width: 30px;
+    height: 30px;
+  }
+  #btn-sphere {
+    width: 58px;
+    height: 58px;
+    border-radius: 16px;
+  }
+  #btn-sphere .sphere-orb { font-size: 17px; }
+  #btn-sphere .sphere-name { font-size: 9px; }
+  #btn-sphere .sphere-sub { font-size: 7.5px; }
+  .action-row {
+    gap: 7px;
+  }
+  .btn-dash {
+    width: 50px;
+    height: 50px;
+    font-size: 10px;
+  }
+  .btn-chord {
+    width: 68px;
+    height: 68px;
+    font-size: 11px;
+  }
+  .fret-keys {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .fret-key {
+    width: 32px;
+    height: 40px;
+  }
+}
+
+/* Responsive adjustments for short landscape phone screens */
+@media (max-height: 480px) {
+  #hud {
+    padding: max(6px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  }
+  .location-banner {
+    display: none;
+  }
+  .dpad {
+    width: 102px;
+    height: 102px;
+  }
+  .dpad-btn {
+    width: 34px;
+    height: 34px;
+    font-size: 13px;
+  }
+  #btn-up    { top: 0; left: 34px; }
+  #btn-down  { bottom: 0; left: 34px; }
+  #btn-left  { top: 34px; left: 0; }
+  #btn-right { top: 34px; right: 0; }
+  .dpad-center {
+    top: 37px;
+    left: 37px;
+    width: 28px;
+    height: 28px;
+  }
+  #btn-sphere {
+    width: 56px;
+    height: 56px;
+    margin-bottom: 2px;
+  }
+  .btn-dash {
+    width: 50px;
+    height: 50px;
+  }
+  .btn-chord {
+    width: 66px;
+    height: 66px;
+  }
+  .modal-card {
+    padding: 14px;
+  }
+  .race-grid {
+    gap: 6px;
+    margin-bottom: 10px;
+  }
 }
