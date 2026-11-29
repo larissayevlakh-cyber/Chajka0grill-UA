@@ -402,27 +402,60 @@ export function render(ctx) {
     ctx.fillText(pt.active ? '🌀 ПОРТАЛ ДАЛІ' : '🔒 Портал', pt.x, pt.y - 44);
   }
 
-  // 5. Monoliths
+  // 5. Monoliths (Obelisk Towers with base ring, light beam & diamond core)
   d.monoliths.forEach(m => {
-    const glow = ctx.createRadialGradient(m.x, m.y - 8, 2, m.x, m.y - 8, 28);
-    glow.addColorStop(0, m.active ? 'rgba(56, 189, 248, 0.45)' : 'rgba(250, 234, 120, 0.22)');
-    glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = glow;
-    ctx.beginPath();
-    ctx.arc(m.x, m.y - 8, 28, 0, Math.PI * 2);
-    ctx.fill();
+    const accent = m.active ? '#67e8f9' : '#72e8b5';
+    const pulse = 0.85 + 0.15 * Math.sin(state.time * 3);
 
-    ctx.fillStyle = m.active ? '#22d3ee' : '#1e3a44';
-    ctx.strokeStyle = m.active ? '#e0f2fe' : meta.islandRim;
-    ctx.lineWidth = 2;
+    // Soft vertical light column rising from the tower
+    const beamGrad = ctx.createLinearGradient(m.x, m.y - 30, m.x, m.y - 150);
+    beamGrad.addColorStop(0, m.active ? `rgba(103, 232, 249, ${0.34 * pulse})` : 'rgba(114, 232, 181, 0.14)');
+    beamGrad.addColorStop(1, 'rgba(114, 232, 181, 0)');
+    ctx.fillStyle = beamGrad;
+    ctx.fillRect(m.x - 13, m.y - 150, 26, 125);
+
+    // Glowing radial aura around tower core when active
+    if (m.active) {
+      const aura = ctx.createRadialGradient(m.x, m.y - 24, 3, m.x, m.y - 24, 42);
+      aura.addColorStop(0, 'rgba(103, 232, 249, 0.45)');
+      aura.addColorStop(1, 'rgba(103, 232, 249, 0)');
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(m.x, m.y - 24, 42, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Base glowing circular ring (drawn behind the tower body)
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 3.2;
     ctx.beginPath();
-    ctx.roundRect(m.x - 13, m.y - 32, 26, 42, 7);
+    ctx.arc(m.x, m.y + 4, 30, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Dark-navy tapered obelisk tower with pointed spire
+    ctx.fillStyle = m.active ? '#1b2d45' : '#172334';
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 2.6;
+    ctx.lineJoin = 'miter';
+    ctx.beginPath();
+    ctx.moveTo(m.x - 11, m.y + 8);
+    ctx.lineTo(m.x - 14, m.y - 30);
+    ctx.lineTo(m.x, m.y - 54);
+    ctx.lineTo(m.x + 14, m.y - 30);
+    ctx.lineTo(m.x + 11, m.y + 8);
+    ctx.closePath();
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = '#fff';
-    ctx.font = '13px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(m.active ? '✨' : '🎵', m.x, m.y - 7);
+
+    // Glowing diamond crystal embedded in the tower
+    ctx.fillStyle = m.active ? '#fef08a' : accent;
+    ctx.beginPath();
+    ctx.moveTo(m.x, m.y - 37);
+    ctx.lineTo(m.x + 6.5, m.y - 25);
+    ctx.lineTo(m.x, m.y - 13);
+    ctx.lineTo(m.x - 6.5, m.y - 25);
+    ctx.closePath();
+    ctx.fill();
   });
 
   // 6. Resonance Crystals (Level 2)
