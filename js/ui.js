@@ -102,6 +102,17 @@ export function updateDiamondsUI() {
   gemPopTimer = setTimeout(() => pill.classList.remove('pop'), 180);
 }
 
+let pouchPopTimer = null;
+export function triggerPouchPop() {
+  const btn = document.getElementById('btn-pouch');
+  if (!btn) return;
+  btn.classList.remove('pop');
+  void btn.offsetWidth;
+  btn.classList.add('pop');
+  clearTimeout(pouchPopTimer);
+  pouchPopTimer = setTimeout(() => btn.classList.remove('pop'), 200);
+}
+
 export function updateFretboardUI() {
   const count = state.unlockedNotes.size;
   const total = FRET_NOTES.length;
@@ -129,6 +140,7 @@ export function initUI({ levelsMeta, onStartGame, onSelectLevel, onTriggerChord,
   const startModal = document.getElementById('start-modal');
   const levelsModal = document.getElementById('levels-modal');
   const sparksModal = document.getElementById('sparks-modal');
+  const pouchModal = document.getElementById('pouch-modal');
   const fretboard = document.getElementById('fretboard');
   const audioBtn = document.getElementById('btn-audio');
 
@@ -163,6 +175,7 @@ export function initUI({ levelsMeta, onStartGame, onSelectLevel, onTriggerChord,
       list.appendChild(item);
     });
     sparksModal.classList.add('hidden');
+    pouchModal.classList.add('hidden');
     levelsModal.classList.remove('hidden');
   }
 
@@ -183,7 +196,101 @@ export function initUI({ levelsMeta, onStartGame, onSelectLevel, onTriggerChord,
       list.appendChild(item);
     });
     levelsModal.classList.add('hidden');
+    pouchModal.classList.add('hidden');
     sparksModal.classList.remove('hidden');
+  }
+
+  function openPouchModal() {
+    const container = document.getElementById('pouch-content');
+    const race = RACES[state.raceIdx] || RACES[0];
+    container.innerHTML = '';
+
+    // 1. Hero & Diamonds summary
+    const heroSec = document.createElement('div');
+    heroSec.className = 'pouch-section';
+    heroSec.innerHTML = `
+      <div class="pouch-section-title">
+        <span>${race.icon} Герой: ${race.name} (${race.instrumentName})</span>
+        <span style="color:#fef08a;">◆ ${state.diamonds} ромбиків</span>
+      </div>
+      <div style="font-size:11.5px;color:#94a3b8;">
+        Гармонія: ${state.hp}/${state.maxHp} 🌸 • Знайдено Ефірів: ${state.unlockedSpheres.size}/${SPHERES.length} • Нот: ${state.unlockedNotes.size}/${FRET_NOTES.length}
+      </div>
+    `;
+    container.appendChild(heroSec);
+
+    // 2. Ether Spheres (clickable to equip when unlocked)
+    const etherSec = document.createElement('div');
+    etherSec.className = 'pouch-section';
+    etherSec.innerHTML = `<div class="pouch-section-title"><span>✨ Сфери Ефіру</span><span>${state.unlockedSpheres.size}/${SPHERES.length}</span></div>`;
+    const etherChips = document.createElement('div');
+    etherChips.className = 'pouch-chips';
+    SPHERES.forEach(sp => {
+      const owned = state.unlockedSpheres.has(sp.id);
+      const active = state.sphereIdx === sp.id;
+      const chip = document.createElement('button');
+      chip.className = `pouch-chip${owned ? '' : ' locked'}${active ? ' active' : ''}`;
+      if (owned) {
+        chip.style.borderColor = active ? '#fde047' : sp.color;
+        chip.textContent = sp.full;
+        chip.addEventListener('click', () => {
+          state.sphereIdx = sp.id;
+          updateSphereButton();
+          playInstrumentNote(sp.freqs[2], 0.45, race.instrument, 0.12);
+          openPouchModal();
+        });
+      } else {
+        chip.textContent = `🔒 Рівень ${sp.id + 1}`;
+        chip.addEventListener('click', () => showToast(`🔒 ${sp.full} можна знайти на Рівні ${sp.id + 1}!`));
+      }
+      etherChips.appendChild(chip);
+    });
+    etherSec.appendChild(etherChips);
+    container.appendChild(etherSec);
+
+    // 3. Musical Notes (clickable to play unlocked notes)
+    const noteSec = document.createElement('div');
+    noteSec.className = 'pouch-section';
+    noteSec.innerHTML = `<div class="pouch-section-title"><span>🎵 Ноти</span><span>${state.unlockedNotes.size}/${FRET_NOTES.length}</span></div>`;
+    const noteChips = document.createElement('div');
+    noteChips.className = 'pouch-chips';
+    FRET_NOTES.forEach(fn => {
+      const owned = state.unlockedNotes.has(fn.num);
+      const chip = document.createElement('button');
+      chip.className = `pouch-chip${owned ? '' : ' locked'}`;
+      chip.textContent = owned ? `${fn.num} ${fn.note}` : `${fn.num} 🔒`;
+      chip.addEventListener('click', () => {
+        if (owned) {
+          playInstrumentNote(fn.freq, 0.72, race.instrument, 0.14);
+        } else {
+          showToast(`🔒 Нота «${fn.note}» ще не знайдена! Шукай на островах.`);
+        }
+      });
+      noteChips.appendChild(chip);
+    });
+    noteSec.appendChild(noteChips);
+    container.appendChild(noteSec);
+
+    // 4. Tamed Sparks
+    const sparkSec = document.createElement('div');
+    sparkSec.className = 'pouch-section';
+    sparkSec.innerHTML = `<div class="pouch-section-title"><span>🌟 Іскри-Супутники</span><span>${state.tamedSparks.size}/${ALL_SPARKS.length}</span></div>`;
+    const sparkChips = document.createElement('div');
+    sparkChips.className = 'pouch-chips';
+    ALL_SPARKS.forEach(sk => {
+      const owned = state.tamedSparks.has(sk.id);
+      const chip = document.createElement('span');
+      chip.className = `pouch-chip${owned ? '' : ' locked'}`;
+      if (owned) chip.style.borderColor = sk.color;
+      chip.textContent = owned ? `✨ ${sk.name}` : `❓ Рівень ${sk.level}`;
+      sparkChips.appendChild(chip);
+    });
+    sparkSec.appendChild(sparkChips);
+    container.appendChild(sparkSec);
+
+    levelsModal.classList.add('hidden');
+    sparksModal.classList.add('hidden');
+    pouchModal.classList.remove('hidden');
   }
 
   function toggleAudio() {
@@ -241,6 +348,15 @@ export function initUI({ levelsMeta, onStartGame, onSelectLevel, onTriggerChord,
   });
   sparksModal.addEventListener('click', (e) => {
     if (e.target === sparksModal) sparksModal.classList.add('hidden');
+  });
+
+  // Pouch (Мішочок) Modal
+  document.getElementById('btn-pouch').addEventListener('click', openPouchModal);
+  document.getElementById('btn-close-pouch').addEventListener('click', () => {
+    pouchModal.classList.add('hidden');
+  });
+  pouchModal.addEventListener('click', (e) => {
+    if (e.target === pouchModal) pouchModal.classList.add('hidden');
   });
 
   // Audio toggle
@@ -397,6 +513,7 @@ export function initUI({ levelsMeta, onStartGame, onSelectLevel, onTriggerChord,
     if (code === 'Escape') {
       levelsModal.classList.add('hidden');
       sparksModal.classList.add('hidden');
+      pouchModal.classList.add('hidden');
       fretboard.classList.remove('open');
       document.getElementById('btn-bard').classList.remove('active');
       return;
@@ -410,6 +527,10 @@ export function initUI({ levelsMeta, onStartGame, onSelectLevel, onTriggerChord,
     if (code === 'KeyQ' || code === 'KeyE' || k === 'q' || k === 'e' || k === 'й' || k === 'у') cycleSphere();
     if (code === 'KeyB' || code === 'KeyG' || k === 'b' || k === 'g' || k === 'и' || k === 'п') toggleFretboard();
     if (code === 'KeyM' || k === 'm' || k === 'ь') toggleAudio();
+    if (code === 'KeyI' || k === 'i' || k === 'ш') {
+      if (pouchModal.classList.contains('hidden')) openPouchModal();
+      else pouchModal.classList.add('hidden');
+    }
     if (code === 'KeyL' || k === 'l' || k === 'д') {
       if (levelsModal.classList.contains('hidden')) openLevelsModal();
       else levelsModal.classList.add('hidden');

@@ -90,6 +90,32 @@ canvas {
   flex-shrink: 0;
 }
 
+.radar-spacer {
+  height: 120px;
+  pointer-events: none;
+}
+
+.pouch-btn {
+  padding: 5px 11px 5px 7px;
+  border-color: rgba(251, 191, 36, 0.45);
+  background: rgba(20, 26, 40, 0.86);
+  color: #fef3c7;
+  gap: 5px;
+}
+.pouch-btn:hover {
+  border-color: #fbbf24;
+  background: rgba(34, 38, 52, 0.94);
+}
+.pouch-btn.pop {
+  transform: scale(1.1);
+  border-color: #fde047;
+}
+.pouch-icon {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+}
+
 .pill-row {
   display: flex;
   flex-wrap: wrap;
@@ -645,6 +671,57 @@ canvas {
   color: #f9a8d4;
 }
 
+/* Pouch (Мішочок) Modal Sections & Chips */
+.pouch-section {
+  background: rgba(14, 30, 42, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  border-radius: 14px;
+  padding: 10px 12px;
+  margin-bottom: 9px;
+  text-align: left;
+}
+.pouch-section-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: #cbd5e1;
+  margin-bottom: 7px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.pouch-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.pouch-chip {
+  background: rgba(30, 48, 66, 0.85);
+  border: 1px solid rgba(125, 211, 252, 0.35);
+  color: #f8fafc;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: transform 0.1s, border-color 0.15s;
+}
+.pouch-chip:active {
+  transform: scale(0.95);
+}
+.pouch-chip.active {
+  border-color: #fde047;
+  box-shadow: 0 0 12px rgba(253, 224, 71, 0.3);
+}
+.pouch-chip.locked {
+  opacity: 0.42;
+  border-style: dashed;
+  border-color: rgba(148, 163, 184, 0.35);
+  cursor: default;
+}
+
 /* Responsive adjustments for narrow phones */
 @media (max-width: 440px) {
   #hud {
@@ -670,6 +747,17 @@ canvas {
     gap: 4px;
   }
   .gem-icon {
+    width: 19px;
+    height: 19px;
+  }
+  .radar-spacer {
+    height: 106px;
+  }
+  .pouch-btn {
+    padding: 4px 9px 4px 6px;
+    font-size: 11px;
+  }
+  .pouch-icon {
     width: 19px;
     height: 19px;
   }
