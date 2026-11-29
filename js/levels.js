@@ -115,6 +115,7 @@ export function buildLevel(idx) {
     cats: [],
     sparks: [],
     gems: [],
+    notes: [],
     portal: { x: 0, y: 0, active: false },
     boss: null,
     decor: []
@@ -298,6 +299,32 @@ export function buildLevel(idx) {
     spawnBossNoteOrbs(data.boss);
     state.player.x = -210;
     state.player.y = 0;
+  }
+
+  // Spawn collectible musical notes (2..8) across levels 1..4
+  const LEVEL_NOTES = {
+    0: [
+      { num: 2, x: 85, y: 74 },
+      { num: 3, x: 525, y: -40 },
+      { num: 5, x: 395, y: 225 }
+    ],
+    1: [
+      { num: 4, x: -95, y: 72 },
+      { num: 6, x: 485, y: -45 }
+    ],
+    2: [
+      { num: 7, x: 480, y: 120 }
+    ],
+    3: [
+      { num: 8, x: 515, y: 100 }
+    ]
+  };
+  if (LEVEL_NOTES[idx]) {
+    LEVEL_NOTES[idx].forEach((n, nIdx) => {
+      if (!state.unlockedNotes.has(n.num)) {
+        data.notes.push({ num: n.num, x: n.x, y: n.y, phase: nIdx * 1.3 });
+      }
+    });
   }
 
   // Spawn collectible currency diamonds on each island

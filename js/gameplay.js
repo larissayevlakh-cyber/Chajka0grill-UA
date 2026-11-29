@@ -1,7 +1,7 @@
-import { SPHERES, RACES, ALL_SPARKS } from './config.js';
+import { SPHERES, RACES, ALL_SPARKS, FRET_NOTES } from './config.js';
 import { state, input, viewport } from './state.js';
-import { initAudio, playTone, playChordSound, playFanfare, playPurr, playDiamondPickup } from './audio.js';
-import { showToast, updateHeartsUI, updateBossUI, updateSparksCountUI, updateDiamondsUI } from './ui.js';
+import { initAudio, playTone, playInstrumentNote, playChordSound, playFanfare, playPurr, playDiamondPickup } from './audio.js';
+import { showToast, updateHeartsUI, updateBossUI, updateSparksCountUI, updateDiamondsUI, updateFretboardUI } from './ui.js';
 import { LEVELS_META, buildLevel, spawnBossNoteOrbs } from './levels.js';
 
 export function spawnParticles(x, y, color, count = 14) {
@@ -465,6 +465,22 @@ export function update(dt) {
         updateDiamondsUI();
         playDiamondPickup();
         spawnParticles(gem.x, gem.y, '#fef08a', 14);
+      }
+    });
+  }
+
+  // Collect musical notes on touch to unlock them on the Bard Fretboard
+  if (d.notes) {
+    d.notes.forEach(note => {
+      if (!state.unlockedNotes.has(note.num) && Math.hypot(p.x - note.x, p.y - note.y) < 32) {
+        state.unlockedNotes.add(note.num);
+        const fn = FRET_NOTES.find(f => f.num === note.num);
+        updateFretboardUI();
+        if (fn) {
+          playInstrumentNote(fn.freq, 0.9, race.instrument, 0.16);
+          showToast(`🎵 Знайдено ноту ${fn.num} (${fn.note})! Тепер вона доступна на Грифі!`);
+        }
+        spawnParticles(note.x, note.y, '#c4b5fd', 20);
       }
     });
   }

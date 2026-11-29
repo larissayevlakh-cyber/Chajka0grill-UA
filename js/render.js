@@ -1,4 +1,4 @@
-import { SPHERES, RACES, ALL_SPARKS } from './config.js';
+import { SPHERES, RACES, ALL_SPARKS, FRET_NOTES } from './config.js';
 import { state, viewport } from './state.js';
 import { LEVELS_META } from './levels.js';
 
@@ -496,6 +496,44 @@ export function render(ctx) {
       ctx.lineTo(gx - 5.6, gy);
       ctx.closePath();
       ctx.fill();
+    });
+  }
+
+  // 3c. Collectible Musical Notes (unlock keys on the Bard Fretboard)
+  if (d.notes) {
+    d.notes.forEach(note => {
+      if (state.unlockedNotes.has(note.num)) return;
+      const fn = FRET_NOTES.find(f => f.num === note.num);
+      const bob = Math.sin(state.time * 3.2 + note.phase) * 3.5;
+      const nx = note.x;
+      const ny = note.y + bob;
+
+      const glow = ctx.createRadialGradient(nx, ny, 3, nx, ny, 24);
+      glow.addColorStop(0, 'rgba(167, 139, 250, 0.45)');
+      glow.addColorStop(1, 'rgba(167, 139, 250, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(nx, ny, 24, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(49, 27, 94, 0.85)';
+      ctx.strokeStyle = '#c4b5fd';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(nx, ny, 14, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#f5f3ff';
+      ctx.font = '800 15px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('♪', nx, ny + 5);
+
+      if (fn) {
+        ctx.fillStyle = '#ddd6fe';
+        ctx.font = '700 10px sans-serif';
+        ctx.fillText(`${fn.num} ${fn.note}`, nx, ny - 18);
+      }
     });
   }
 

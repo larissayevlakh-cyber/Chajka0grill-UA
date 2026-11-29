@@ -75,6 +75,29 @@ export function updateDiamondsUI() {
   gemPopTimer = setTimeout(() => pill.classList.remove('pop'), 180);
 }
 
+export function updateFretboardUI() {
+  const count = state.unlockedNotes.size;
+  const total = FRET_NOTES.length;
+  const btn = document.getElementById('btn-bard');
+  if (btn) btn.textContent = `🎹 Гриф (${count}/${total})`;
+
+  const titleEl = document.getElementById('fret-title');
+  if (titleEl) {
+    const hasSecretNotes = [1, 3, 5, 6].every(n => state.unlockedNotes.has(n));
+    titleEl.innerHTML = hasSecretNotes
+      ? `🎹 Ефірний Гриф (${count}/${total} нот • Таємна мелодія: <b>1 → 5 → 6 → 3</b>)`
+      : `🎹 Ефірний Гриф (${count}/${total} нот • Збирай ноти на островах!)`;
+  }
+
+  document.querySelectorAll('#fret-keys .fret-key').forEach((keyEl, idx) => {
+    const fn = FRET_NOTES[idx];
+    if (!fn) return;
+    const unlocked = state.unlockedNotes.has(fn.num);
+    keyEl.classList.toggle('locked', !unlocked);
+    keyEl.innerHTML = unlocked ? `${fn.num}<span>${fn.note}</span>` : `${fn.num}<span>🔒</span>`;
+  });
+}
+
 export function initUI({ levelsMeta, onStartGame, onSelectLevel, onTriggerChord, onTriggerDash, onTriggerShootingStar }) {
   const startModal = document.getElementById('start-modal');
   const levelsModal = document.getElementById('levels-modal');
@@ -201,8 +224,11 @@ export function initUI({ levelsMeta, onStartGame, onSelectLevel, onTriggerChord,
   FRET_NOTES.forEach(fn => {
     const k = document.createElement('button');
     k.className = 'fret-key';
-    k.innerHTML = `${fn.num}<span>${fn.note}</span>`;
     k.addEventListener('click', () => {
+      if (!state.unlockedNotes.has(fn.num)) {
+        showToast(`🔒 Нота «${fn.note}» ще не знайдена! Шукай летючі ноти на островах!`);
+        return;
+      }
       const sp = SPHERES[state.sphereIdx];
       const inst = RACES[state.raceIdx] ? RACES[state.raceIdx].instrument : 'guitar';
       playInstrumentNote(fn.freq, 0.72, inst, 0.14);
@@ -218,6 +244,7 @@ export function initUI({ levelsMeta, onStartGame, onSelectLevel, onTriggerChord,
     });
     fretKeysEl.appendChild(k);
   });
+  updateFretboardUI();
 
   document.getElementById('btn-bard').addEventListener('click', toggleFretboard);
   document.getElementById('btn-close-fret').addEventListener('click', () => {

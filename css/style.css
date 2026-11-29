@@ -204,6 +204,18 @@ canvas {
   transform: scale(0.94);
   border-color: #fff;
 }
+.fret-key.locked {
+  opacity: 0.36;
+  background: rgba(15, 23, 42, 0.7);
+  border: 1px dashed rgba(148, 163, 184, 0.38);
+  color: #94a3b8;
+  cursor: not-allowed;
+}
+.fret-key.locked:active {
+  transform: none;
+  background: rgba(15, 23, 42, 0.7);
+  border-color: rgba(148, 163, 184, 0.38);
+}
 
 /* Toast / Hint Banner */
 #toast {

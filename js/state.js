@@ -24,6 +24,7 @@ export const state = {
   maxHp: 5,
   diamonds: 0,
   collectedGems: new Set(),
+  unlockedNotes: new Set([1]),
   tamedSparks: new Set(),
   player: {
     x: 0,
