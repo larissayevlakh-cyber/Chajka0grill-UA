@@ -1,5 +1,23 @@
+import { CAT_PALETTES } from './config.js';
 import { state } from './state.js';
 import { showToast, updateBossUI, updateLevelBanner } from './ui.js';
+
+function makeCat(x, y, paletteIdx, startMoving = false) {
+  return {
+    x,
+    y,
+    homeX: x,
+    homeY: y,
+    targetX: x,
+    targetY: y,
+    palette: CAT_PALETTES[paletteIdx % CAT_PALETTES.length],
+    purred: false,
+    moving: false,
+    waitTimer: startMoving ? 0.05 : 1.4 + (paletteIdx % 3) * 0.7,
+    facing: paletteIdx % 2 === 0 ? -1 : 1,
+    walkPhase: paletteIdx * 1.4
+  };
+}
 
 export const LEVELS_META = [
   {
@@ -125,7 +143,12 @@ export function buildLevel(idx) {
       { id: 0, x: 430, y: -60 },
       { id: 1, x: 440, y: 210 }
     ];
-    data.cats = [{ x: -95, y: 55, purred: false }];
+    data.cats = [
+      makeCat(-95, 55, 0, false),
+      makeCat(25, 78, 2, true),
+      makeCat(435, -35, 1, false),
+      makeCat(430, 285, 3, true)
+    ];
     data.portal = { x: 920, y: 60, active: false };
     state.player.x = -60;
     state.player.y = 0;
@@ -163,7 +186,10 @@ export function buildLevel(idx) {
       opensBridge: [2]
     };
     data.sparks = [{ id: 2, x: 510, y: 210 }];
-    data.cats = [{ x: 420, y: 260, purred: false }];
+    data.cats = [
+      makeCat(-105, -55, 4, true),
+      makeCat(420, 260, 0, false)
+    ];
     data.portal = { x: 940, y: 60, active: false };
     state.player.x = -70;
     state.player.y = 0;
@@ -199,8 +225,9 @@ export function buildLevel(idx) {
     ];
     data.sparks = [{ id: 3, x: 910, y: -65 }];
     data.cats = [
-      { x: -90, y: -60, purred: false },
-      { x: 910, y: 70, purred: false }
+      makeCat(-90, -60, 1, false),
+      makeCat(910, 70, 5, true),
+      makeCat(470, -100, 2, true)
     ];
     data.portal = { x: 980, y: 0, active: false };
     state.player.x = -65;
@@ -236,7 +263,10 @@ export function buildLevel(idx) {
       opensBridge: [3]
     };
     data.sparks = [{ id: 4, x: 920, y: -55 }];
-    data.cats = [{ x: 0, y: -80, purred: false }];
+    data.cats = [
+      makeCat(0, -80, 0, false),
+      makeCat(470, 235, 3, true)
+    ];
     data.portal = { x: 985, y: 30, active: false };
     state.player.x = -65;
     state.player.y = 0;
@@ -246,7 +276,10 @@ export function buildLevel(idx) {
       { x: 0, y: 0, rx: 370, ry: 270, name: 'Арена Великого Резонансу' }
     ];
     data.sparks = [{ id: 5, x: -240, y: -120 }];
-    data.cats = [{ x: -250, y: 120, purred: false }];
+    data.cats = [
+      makeCat(-250, 120, 4, false),
+      makeCat(-220, -45, 1, true)
+    ];
     data.boss = {
       x: 80,
       y: 0,

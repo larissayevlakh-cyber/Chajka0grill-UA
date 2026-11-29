@@ -30,3 +30,12 @@ export const FRET_NOTES = [
   { num: 7, note: 'Сі', freq: 493.88 },
   { num: 8, note: 'До2', freq: 523.25 }
 ];
+
+export const CAT_PALETTES = [
+  { fur: '#f5d0fe', shade: '#e9d5ff', shadow: 'rgba(139, 92, 246, 0.30)' }, // Lavender Pink
+  { fur: '#bae6fd', shade: '#7dd3fc', shadow: 'rgba(56, 189, 248, 0.28)' }, // Ice Sky Blue
+  { fur: '#fde68a', shade: '#fcd34d', shadow: 'rgba(245, 158, 11, 0.26)' }, // Golden Peach
+  { fur: '#a7f3d0', shade: '#6ee7b7', shadow: 'rgba(16, 185, 129, 0.28)' }, // Mint Cream
+  { fur: '#fecdd3', shade: '#fda4af', shadow: 'rgba(244, 63, 94, 0.26)' },  // Blossom Rose
+  { fur: '#f8fafc', shade: '#cbd5e1', shadow: 'rgba(148, 163, 184, 0.28)' } // Moonlit White
+];

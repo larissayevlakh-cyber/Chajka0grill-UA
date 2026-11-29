@@ -599,14 +599,141 @@ export function render(ctx) {
     });
   }
 
-  // 11. Sleeping Cosmic Cats
+  // 11. Cosmic Cats (stylized pastel cats — curled sleeping pose + animated strolling pose)
   d.cats.forEach(cat => {
-    ctx.font = '22px sans-serif';
+    const pal = cat.palette || { fur: '#f5d0fe', shade: '#e9d5ff', shadow: 'rgba(139, 92, 246, 0.30)' };
+    const facing = cat.facing || -1;
+
+    ctx.save();
+    ctx.translate(cat.x, cat.y);
+
+    // Soft elliptical shadow cushion under the cat
+    ctx.fillStyle = pal.shadow;
+    ctx.beginPath();
+    ctx.ellipse(0, 4, 19, 9.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.save();
+    ctx.scale(facing, 1);
+
+    if (!cat.moving) {
+      // Curled sleeping/resting loaf pose matching reference
+      const breath = 1 + Math.sin(state.time * 2.4 + cat.walkPhase) * 0.025;
+      ctx.scale(breath, 2 - breath);
+
+      // Curled tail wrapping along back/side
+      const tailWag = Math.sin(state.time * 2.0 + cat.walkPhase) * 1.2;
+      ctx.strokeStyle = pal.fur;
+      ctx.lineWidth = 4.2;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-8, 4);
+      ctx.quadraticCurveTo(-15, 7 + tailWag * 0.4, -13, 0 + tailWag);
+      ctx.stroke();
+
+      // Plump curled body
+      ctx.fillStyle = pal.fur;
+      ctx.beginPath();
+      ctx.ellipse(-1, 0, 12.5, 8.5, -0.08, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Cozy tucked head on the front side
+      ctx.beginPath();
+      ctx.ellipse(8.5, -3.5, 6.2, 5.6, 0.12, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Two crisp pointed cat ears
+      ctx.beginPath();
+      ctx.moveTo(4.2, -7.2);
+      ctx.lineTo(6.2, -14.2);
+      ctx.lineTo(9.4, -8.2);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(9.0, -7.6);
+      ctx.lineTo(12.2, -14.0);
+      ctx.lineTo(13.6, -6.5);
+      ctx.closePath();
+      ctx.fill();
+    } else {
+      // Animated walking pose with bobbing body, swaying tail & swinging paws
+      const step = Math.sin(cat.walkPhase);
+      const bob = Math.abs(step) * 1.6;
+      ctx.translate(0, -bob);
+
+      // Animated legs
+      ctx.strokeStyle = pal.shade;
+      ctx.lineWidth = 2.8;
+      ctx.lineCap = 'round';
+      [
+        { x: -6, swing: step * 3.5 },
+        { x: -2, swing: -step * 3.5 },
+        { x: 4, swing: -step * 3.5 },
+        { x: 7, swing: step * 3.5 }
+      ].forEach(leg => {
+        ctx.beginPath();
+        ctx.moveTo(leg.x, 2);
+        ctx.lineTo(leg.x + leg.swing, 7.5);
+        ctx.stroke();
+      });
+
+      // Swaying raised tail
+      ctx.strokeStyle = pal.fur;
+      ctx.lineWidth = 3.4;
+      ctx.beginPath();
+      ctx.moveTo(-10, -1);
+      ctx.quadraticCurveTo(-16, -7 + step * 2.5, -13, -12 + step * 2);
+      ctx.stroke();
+
+      // Sleek body
+      ctx.fillStyle = pal.fur;
+      ctx.beginPath();
+      ctx.ellipse(-1, -1, 10.5, 6.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Raised head
+      ctx.beginPath();
+      ctx.arc(9.5, -5.5, 5.6, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Two pointed ears
+      ctx.beginPath();
+      ctx.moveTo(5.8, -9.2);
+      ctx.lineTo(7.4, -15.5);
+      ctx.lineTo(10.2, -10.2);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(9.8, -9.6);
+      ctx.lineTo(12.4, -15.2);
+      ctx.lineTo(13.8, -8.5);
+      ctx.closePath();
+      ctx.fill();
+
+      // Tiny happy eye dot while trotting
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.arc(11.8, -5.8, 1.0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+
+    // Floating Z when resting (or 💕 when woken/purred)
+    const floatY = Math.sin(state.time * 2.5 + cat.walkPhase) * 2.2;
     ctx.textAlign = 'center';
-    ctx.fillText('🐱', cat.x, cat.y);
-    ctx.fillStyle = '#fbcfe8';
-    ctx.font = '10px sans-serif';
-    ctx.fillText(cat.purred ? '💕' : 'zZz', cat.x + 14, cat.y - 12);
+    if (cat.purred) {
+      ctx.font = '11px sans-serif';
+      ctx.fillText('💕', facing * 9, -20 + floatY);
+    } else if (!cat.moving) {
+      ctx.fillStyle = pal.fur;
+      ctx.font = '700 11px sans-serif';
+      ctx.fillText('Z', facing * 9, -19 + floatY);
+    }
+
+    ctx.restore();
   });
 
   // 12. Wild Sparks

@@ -114,9 +114,11 @@ export function triggerChord() {
       spawnParticles(cat.x, cat.y - 12, '#f472b6', 16);
       if (!cat.purred) {
         cat.purred = true;
+        cat.moving = true;
+        cat.waitTimer = 0;
         state.hp = Math.min(state.maxHp, state.hp + 1);
         updateHeartsUI();
-        showToast('🐱 Котик замуркотів і відновив +1 ❤️ Гармонії!');
+        showToast('🐱 Котик замуркотів і відновив +1 🌸 Гармонії!');
       } else {
         showToast('🐱 Мур-р-р! Котик радіє твоїй музиці!');
       }
@@ -487,6 +489,46 @@ export function update(dt) {
       d.bells.items.forEach(b => b.rung = false);
       showToast('⏳ Час вийшов! Спробуй задзвонити у Хроно-Дзвони знову.');
     }
+  }
+
+  // Cosmic Cats gentle wandering & cozy rest cycle
+  if (d.cats) {
+    d.cats.forEach(cat => {
+      if (!cat.moving) {
+        cat.waitTimer -= dt;
+        if (cat.waitTimer <= 0) {
+          for (let attempt = 0; attempt < 6; attempt++) {
+            const ang = Math.random() * Math.PI * 2;
+            const dist = 28 + Math.random() * 52;
+            const tx = cat.homeX + Math.cos(ang) * dist;
+            const ty = cat.homeY + Math.sin(ang) * dist;
+            if (isPointWalkable(tx, ty)) {
+              cat.targetX = tx;
+              cat.targetY = ty;
+              cat.moving = true;
+              if (Math.abs(tx - cat.x) > 2) cat.facing = tx >= cat.x ? 1 : -1;
+              break;
+            }
+          }
+          if (!cat.moving) cat.waitTimer = 1.2;
+        }
+      } else {
+        const dx = cat.targetX - cat.x;
+        const dy = cat.targetY - cat.y;
+        const dist = Math.hypot(dx, dy);
+        const speed = cat.purred ? 44 : 28;
+        if (dist < 3.5) {
+          cat.x = cat.targetX;
+          cat.y = cat.targetY;
+          cat.moving = false;
+          cat.waitTimer = cat.purred ? (1.2 + Math.random() * 1.4) : (2.2 + Math.random() * 2.0);
+        } else {
+          cat.x += (dx / dist) * speed * dt;
+          cat.y += (dy / dist) * speed * dt;
+          cat.walkPhase += dt * (cat.purred ? 11 : 8);
+        }
+      }
+    });
   }
 
   // Shadow Wanderers patrol & contact check
