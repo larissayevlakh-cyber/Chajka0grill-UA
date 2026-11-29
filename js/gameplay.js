@@ -36,18 +36,34 @@ export function triggerDash() {
   const p = state.player;
   if (p.dashCooldown > 0) return;
 
-  let dx = (input.right ? 1 : 0) - (input.left ? 1 : 0);
-  let dy = (input.down ? 1 : 0) - (input.up ? 1 : 0);
-  const len = Math.hypot(dx, dy);
-  if (len > 0) {
+  const forward = (input.up ? 1 : 0) - (input.down ? 1 : 0);
+  const strafe = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+
+  if (input.pointerActive) {
+    const pdx = input.pointerX - viewport.width / 2;
+    const pdy = input.pointerY - viewport.height / 2;
+    const ang = Math.hypot(pdx, pdy) >= 10 ? Math.atan2(pdy, pdx) : p.facingAngle;
+    const fx = Math.cos(ang);
+    const fy = Math.sin(ang);
+    if (forward !== 0 || strafe !== 0) {
+      const dx = fx * forward - fy * strafe;
+      const dy = fy * forward + fx * strafe;
+      const len = Math.hypot(dx, dy) || 1;
+      p.dashDirX = dx / len;
+      p.dashDirY = dy / len;
+    } else {
+      p.dashDirX = fx;
+      p.dashDirY = fy;
+    }
+  } else if (forward !== 0 || strafe !== 0) {
+    const dx = strafe;
+    const dy = -forward;
+    const len = Math.hypot(dx, dy);
     p.dashDirX = dx / len;
     p.dashDirY = dy / len;
   } else {
-    const ang = input.pointerActive
-      ? Math.atan2(input.pointerY - viewport.height / 2, input.pointerX - viewport.width / 2)
-      : p.facingAngle;
-    p.dashDirX = Math.cos(ang);
-    p.dashDirY = Math.sin(ang);
+    p.dashDirX = Math.cos(p.facingAngle);
+    p.dashDirY = Math.sin(p.facingAngle);
   }
 
   p.dashTimer = 0.22;
@@ -369,12 +385,40 @@ export function update(dt) {
   if (p.invuln > 0) p.invuln -= dt;
   if (p.speedBoost > 0) p.speedBoost -= dt;
 
-  let mx = (input.right ? 1 : 0) - (input.left ? 1 : 0);
-  let my = (input.down ? 1 : 0) - (input.up ? 1 : 0);
-  let len = Math.hypot(mx, my);
+  // Smoothly face mouse cursor on PC
+  if (input.pointerActive) {
+    const pdx = input.pointerX - viewport.width / 2;
+    const pdy = input.pointerY - viewport.height / 2;
+    if (Math.hypot(pdx, pdy) >= 10) {
+      p.targetFacingAngle = Math.atan2(pdy, pdx);
+    }
+  }
 
-  // Hold LMB on PC to smoothly walk toward the cursor
-  if (len === 0 && input.pointerDown && (performance.now() - input.pointerDownAt) > 160) {
+  const forward = (input.up ? 1 : 0) - (input.down ? 1 : 0);
+  const strafe = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+  let mx = 0;
+  let my = 0;
+  let len = 0;
+
+  if (forward !== 0 || strafe !== 0) {
+    if (input.pointerActive) {
+      // Mouse-steered movement: W/Up moves forward toward cursor, A/D strafes, S/Down backs up
+      const fx = Math.cos(p.targetFacingAngle);
+      const fy = Math.sin(p.targetFacingAngle);
+      mx = fx * forward - fy * strafe;
+      my = fy * forward + fx * strafe;
+    } else {
+      // Standard screen-aligned movement (mobile D-pad or keyboard-only)
+      mx = strafe;
+      my = -forward;
+    }
+    len = Math.hypot(mx, my);
+    if (len > 0) {
+      mx /= len;
+      my /= len;
+    }
+  } else if (input.pointerDown && (performance.now() - input.pointerDownAt) > 160) {
+    // Hold LMB on PC to also walk smoothly toward the cursor
     const pdx = input.pointerX - viewport.width / 2;
     const pdy = input.pointerY - viewport.height / 2;
     const pdist = Math.hypot(pdx, pdy);
@@ -383,15 +427,9 @@ export function update(dt) {
       my = pdy / pdist;
       len = 1;
     }
-  } else if (len > 0) {
-    mx /= len;
-    my /= len;
   }
 
-  // Smoothly face mouse cursor on PC, or movement direction on mobile/keyboard-only
-  if (input.pointerActive) {
-    p.targetFacingAngle = Math.atan2(input.pointerY - viewport.height / 2, input.pointerX - viewport.width / 2);
-  } else if (len > 0) {
+  if (!input.pointerActive && len > 0) {
     p.targetFacingAngle = Math.atan2(my, mx);
   }
   const angleDiff = Math.atan2(

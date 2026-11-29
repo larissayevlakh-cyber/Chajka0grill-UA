@@ -243,6 +243,9 @@ export function initUI({ levelsMeta, onStartGame, onSelectLevel, onTriggerChord,
   dpadEl.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     initAudio();
+    if (e.pointerType !== 'mouse') {
+      input.pointerActive = false;
+    }
     dpadPointerId = e.pointerId;
     if (dpadEl.setPointerCapture) {
       try { dpadEl.setPointerCapture(e.pointerId); } catch (_) {}
@@ -301,51 +304,52 @@ export function initUI({ levelsMeta, onStartGame, onSelectLevel, onTriggerChord,
     setDpadDirections(false, false, false, false);
   });
 
-  // PC Keyboard controls
+  // PC Keyboard controls (using e.code so WASD and hotkeys work in any language layout)
   window.addEventListener('keydown', (e) => {
-    const k = e.key.toLowerCase();
-    if (!state.started && (e.key === 'Enter' || e.code === 'Space')) {
+    const code = e.code;
+    if (!state.started && (code === 'Enter' || code === 'Space')) {
       e.preventDefault();
       startGame();
       return;
     }
-    if (e.key === 'Escape') {
+    if (code === 'Escape') {
       levelsModal.classList.add('hidden');
       sparksModal.classList.add('hidden');
       fretboard.classList.remove('open');
       document.getElementById('btn-bard').classList.remove('active');
       return;
     }
-    if (k === 'w' || e.key === 'ArrowUp') input.up = true;
-    if (k === 's' || e.key === 'ArrowDown') input.down = true;
-    if (k === 'a' || e.key === 'ArrowLeft') input.left = true;
-    if (k === 'd' || e.key === 'ArrowRight') input.right = true;
-    if (e.code === 'Space') { e.preventDefault(); onTriggerChord(); }
-    if (k === 'shift') onTriggerDash();
-    if (k === 'q' || k === 'e') cycleSphere();
-    if (k === 'b' || k === 'g') toggleFretboard();
-    if (k === 'm') toggleAudio();
-    if (k === 'l') {
+    if (code === 'KeyW' || code === 'ArrowUp') input.up = true;
+    if (code === 'KeyS' || code === 'ArrowDown') input.down = true;
+    if (code === 'KeyA' || code === 'ArrowLeft') input.left = true;
+    if (code === 'KeyD' || code === 'ArrowRight') input.right = true;
+    if (code === 'Space') { e.preventDefault(); onTriggerChord(); }
+    if (code === 'ShiftLeft' || code === 'ShiftRight') onTriggerDash();
+    if (code === 'KeyQ' || code === 'KeyE') cycleSphere();
+    if (code === 'KeyB' || code === 'KeyG') toggleFretboard();
+    if (code === 'KeyM') toggleAudio();
+    if (code === 'KeyL') {
       if (levelsModal.classList.contains('hidden')) openLevelsModal();
       else levelsModal.classList.add('hidden');
     }
-    if (k === 'k') {
+    if (code === 'KeyK') {
       if (sparksModal.classList.contains('hidden')) openSparksModal();
       else sparksModal.classList.add('hidden');
     }
-    if (k >= '1' && k <= '8') {
-      if (fretboard.classList.contains('open')) {
-        const keyBtn = document.querySelectorAll('#fret-keys .fret-key')[Number(k) - 1];
+    if (code.startsWith('Digit')) {
+      const num = Number(code.slice(5));
+      if (num >= 1 && num <= 8 && fretboard.classList.contains('open')) {
+        const keyBtn = document.querySelectorAll('#fret-keys .fret-key')[num - 1];
         if (keyBtn) keyBtn.click();
       }
     }
   });
   window.addEventListener('keyup', (e) => {
-    const k = e.key.toLowerCase();
-    if (k === 'w' || e.key === 'ArrowUp') input.up = false;
-    if (k === 's' || e.key === 'ArrowDown') input.down = false;
-    if (k === 'a' || e.key === 'ArrowLeft') input.left = false;
-    if (k === 'd' || e.key === 'ArrowRight') input.right = false;
+    const code = e.code;
+    if (code === 'KeyW' || code === 'ArrowUp') input.up = false;
+    if (code === 'KeyS' || code === 'ArrowDown') input.down = false;
+    if (code === 'KeyA' || code === 'ArrowLeft') input.left = false;
+    if (code === 'KeyD' || code === 'ArrowRight') input.right = false;
   });
 
   // Instant multi-touch response on action buttons (works alongside D-pad hold)
