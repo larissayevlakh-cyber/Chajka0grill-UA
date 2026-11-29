@@ -507,7 +507,7 @@ export function render(ctx) {
     d.notes.forEach(note => {
       if (state.unlockedNotes.has(note.num)) return;
       const fn = FRET_NOTES.find(f => f.num === note.num);
-      const bob = Math.sin(state.time * 3.2 + note.phase) * 3.5;
+      const bob = Math.sin(state.time * 3.2 + (note.phase || 0)) * 3.5;
       const nx = note.x;
       const ny = note.y + bob;
 

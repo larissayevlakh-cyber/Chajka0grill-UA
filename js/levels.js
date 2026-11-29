@@ -179,9 +179,6 @@ export function buildLevel(idx) {
       makeCat(430, 285, 3, true)
     ];
     data.portal = { x: 960, y: 60, active: false };
-    data.bosses = [
-      makeBoss({ name: '🌊 ВАРТОВИЙ СВІТАНКУ', x: 855, y: 60, hp: 3, radius: 36, color1: '#22d3ee', color2: '#134e4a', dropNote: 2, usesShield: false, maxShockR: 190 })
-    ];
     state.player.x = -60;
     state.player.y = 0;
   } else if (idx === 1) {
@@ -223,10 +220,6 @@ export function buildLevel(idx) {
       makeCat(420, 260, 0, false)
     ];
     data.portal = { x: 965, y: 60, active: false };
-    data.bosses = [
-      makeBoss({ name: '💎 АМЕТИСТОВИЙ СТРАЖ', x: 475, y: -70, hp: 3, radius: 34, color1: '#c084fc', color2: '#4c1d95', dropNote: 3, usesShield: false, maxShockR: 185 }),
-      makeBoss({ name: '💠 САПФІРОВИЙ КОЛОСС', x: 870, y: 60, hp: 4, radius: 39, color1: '#38bdf8', color2: '#1e1b4b', dropNote: 4, usesShield: false, maxShockR: 205 })
-    ];
     state.player.x = -70;
     state.player.y = 0;
   } else if (idx === 2) {
@@ -266,9 +259,6 @@ export function buildLevel(idx) {
       makeCat(470, -100, 2, true)
     ];
     data.portal = { x: 995, y: 0, active: false };
-    data.bosses = [
-      makeBoss({ name: '🌙 ТІНЬОВИЙ ВЛАДИКА', x: 905, y: 0, hp: 5, radius: 40, color1: '#2dd4bf', color2: '#0f172a', dropNote: 5, usesShield: false, maxShockR: 215 })
-    ];
     state.player.x = -65;
     state.player.y = 10;
   } else if (idx === 3) {
@@ -307,10 +297,6 @@ export function buildLevel(idx) {
       makeCat(470, 235, 3, true)
     ];
     data.portal = { x: 1005, y: 30, active: false };
-    data.bosses = [
-      makeBoss({ name: '☀️ СОНЯЧНИЙ АРБІТР', x: 490, y: -115, hp: 4, radius: 36, color1: '#fbbf24', color2: '#7c2d12', dropNote: 6, usesShield: false, maxShockR: 205 }),
-      makeBoss({ name: '🌟 ХМАРНИЙ ТИТАН', x: 910, y: 30, hp: 5, radius: 41, color1: '#f472b6', color2: '#4c1d95', dropNote: 7, usesShield: false, maxShockR: 225 })
-    ];
     state.player.x = -65;
     state.player.y = 0;
   } else if (idx === 4) {
@@ -324,7 +310,7 @@ export function buildLevel(idx) {
       makeCat(-220, -45, 1, true)
     ];
     data.bosses = [
-      makeBoss({ name: '🔮 ВЕЛИКИЙ РЕЗОНАНС', x: 80, y: 0, hp: 9, radius: 54, color1: '#f472b6', color2: '#4c1d95', dropNote: 8, usesShield: true, maxShockR: 340 })
+      makeBoss({ name: '🔮 ВЕЛИКИЙ РЕЗОНАНС', x: 80, y: 0, hp: 9, radius: 54, color1: '#f472b6', color2: '#4c1d95', dropNote: 2, usesShield: true, maxShockR: 340 })
     ];
     state.player.x = -210;
     state.player.y = 0;

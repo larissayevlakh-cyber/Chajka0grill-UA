@@ -312,7 +312,7 @@ export function triggerChord() {
             const candidates = [boss.dropNote, 2, 3, 4, 5, 6, 7, 8].filter(n => n != null);
             const dropNum = candidates.find(n => !state.unlockedNotes.has(n) && !d.notes.some(dn => dn.num === n));
             if (dropNum) {
-              d.notes.push({ num: dropNum, x: boss.x, y: boss.y });
+              d.notes.push({ num: dropNum, x: boss.x, y: boss.y, phase: dropNum * 1.3 });
               const fn = FRET_NOTES.find(f => f.num === dropNum);
               showToast(`🏆 ${boss.name} переможений! Випала нота ${fn ? `${fn.num} (${fn.note})` : dropNum} — підбери її!`);
             } else {
