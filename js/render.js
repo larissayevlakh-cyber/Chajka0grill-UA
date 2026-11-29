@@ -305,6 +305,121 @@ function drawRadar(ctx) {
   ctx.restore();
 }
 
+function drawPlayerInstrument(ctx, instrument, p, ang) {
+  ctx.save();
+  ctx.translate(p.x + Math.cos(ang + 0.85) * 12.5, p.y - 1 + Math.sin(ang + 0.85) * 10);
+  ctx.rotate(ang - Math.PI / 2);
+
+  if (instrument === 'violin') {
+    // Classic figure-8 amber violin body + dark neck + diagonal bow
+    ctx.fillStyle = '#d97706';
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.ellipse(0, -1, 3.8, 3.8, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(0, 5.2, 5.0, 4.6, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Dark fingerboard & bridge
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    ctx.moveTo(0, 3);
+    ctx.lineTo(0, -10.5);
+    ctx.stroke();
+
+    // Tiny scroll tip
+    ctx.fillStyle = '#fbbf24';
+    ctx.beginPath();
+    ctx.arc(0, -11, 1.4, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Diagonal violin bow across strings
+    ctx.strokeStyle = '#fef3c7';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(-7.5, 4.5);
+    ctx.lineTo(8.5, -1.5);
+    ctx.stroke();
+  } else if (instrument === 'harp') {
+    // Graceful celestial golden harp with curved neck & glowing strings
+    ctx.strokeStyle = '#fde047';
+    ctx.lineWidth = 2.1;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-5, 7);
+    ctx.lineTo(-5, -8);
+    ctx.bezierCurveTo(-1, -11, 3, -5, 6, -6);
+    ctx.lineTo(1, 7);
+    ctx.closePath();
+    ctx.stroke();
+
+    // 4 vertical harp strings
+    ctx.strokeStyle = '#a7f3d0';
+    ctx.lineWidth = 0.9;
+    [-2.5, -0.5, 1.5, 3.5].forEach((sx, idx) => {
+      ctx.beginPath();
+      ctx.moveTo(sx, -7.5 + idx * 0.6);
+      ctx.lineTo(sx * 0.4, 6.2);
+      ctx.stroke();
+    });
+  } else if (instrument === 'guitar') {
+    // Sleek crystal ether guitar with cutaway body, fretted neck & angled headstock
+    ctx.fillStyle = '#a855f7';
+    ctx.strokeStyle = '#7dd3fc';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(0, -2);
+    ctx.lineTo(4.5, 1);
+    ctx.lineTo(5.8, 7.5);
+    ctx.quadraticCurveTo(0, 10.5, -5.8, 7.5);
+    ctx.lineTo(-4.5, 1);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Soundhole / crystal core
+    ctx.fillStyle = '#e0f2fe';
+    ctx.beginPath();
+    ctx.arc(0, 4.5, 1.6, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Long neck & angled headstock
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = 2.1;
+    ctx.beginPath();
+    ctx.moveTo(0, 1);
+    ctx.lineTo(0, -11.5);
+    ctx.lineTo(2.2, -13.5);
+    ctx.stroke();
+  } else if (instrument === 'flute') {
+    // Transverse silver-gold flute with key rings
+    ctx.rotate(Math.PI / 2 - 0.25);
+    ctx.strokeStyle = '#f1f5f9';
+    ctx.lineWidth = 3.0;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-10, 0);
+    ctx.lineTo(11, 0);
+    ctx.stroke();
+
+    // Golden lip plate & tone keys
+    ctx.fillStyle = '#fde047';
+    [-6.5, -1.5, 2.0, 5.5, 8.5].forEach((kx, idx) => {
+      ctx.beginPath();
+      ctx.arc(kx, 0, idx === 0 ? 1.8 : 1.15, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  }
+
+  ctx.restore();
+}
+
 export function render(ctx) {
   const W = viewport.width;
   const H = viewport.height;
@@ -919,21 +1034,8 @@ export function render(ctx) {
     ctx.restore();
   }
 
-  // Stylized Golden Ether Guitar oriented with character facing
-  ctx.save();
-  ctx.translate(p.x + Math.cos(ang + 0.95) * 10.5, p.y - 1 + Math.sin(ang + 0.95) * 8.5);
-  ctx.rotate(ang - Math.PI / 2);
-  ctx.fillStyle = '#fde047';
-  ctx.beginPath();
-  ctx.ellipse(0, 3, 4.2, 5.6, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = '#fef9c3';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(0, -1);
-  ctx.lineTo(0, -10);
-  ctx.stroke();
-  ctx.restore();
+  // Instrument unique to each character race (violin, harp, guitar, flute)
+  drawPlayerInstrument(ctx, race.instrument, p, ang);
 
   ctx.restore();
 

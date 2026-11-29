@@ -1,4 +1,4 @@
-import { SPHERES, ALL_SPARKS, FRET_NOTES } from './config.js';
+import { SPHERES, RACES, ALL_SPARKS, FRET_NOTES } from './config.js';
 import { state, input } from './state.js';
 import { initAudio, playTone, playFanfare, isSoundEnabled, setSoundEnabled } from './audio.js';
 
@@ -152,12 +152,21 @@ export function initUI({ levelsMeta, onStartGame, onSelectLevel, onTriggerChord,
     cycleSphere();
   });
 
+  function updateChordIcon() {
+    const iconEl = document.getElementById('chord-icon');
+    if (iconEl && RACES[state.raceIdx]) {
+      iconEl.textContent = RACES[state.raceIdx].icon;
+    }
+  }
+  updateChordIcon();
+
   // Race selection
   document.querySelectorAll('.race-card').forEach(card => {
     card.addEventListener('click', () => {
       document.querySelectorAll('.race-card').forEach(c => c.classList.remove('selected'));
       card.classList.add('selected');
       state.raceIdx = Number(card.dataset.race);
+      updateChordIcon();
     });
   });
 

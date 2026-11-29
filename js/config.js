@@ -5,10 +5,10 @@ export const SPHERES = [
 ];
 
 export const RACES = [
-  { name: 'Ефірний Мандрівник', body: '#38bdf8', cloak: '#1e3a8a', accent: '#bae6fd', speed: 215, chordR: 135 },
-  { name: 'Зоряний Ельф', body: '#34d399', cloak: '#065f46', accent: '#a7f3d0', speed: 245, chordR: 130 },
-  { name: 'Кришталевий Вартовий', body: '#c084fc', cloak: '#4c1d95', accent: '#f3e8ff', speed: 205, chordR: 165 },
-  { name: 'Місячний Бард', body: '#fbbf24', cloak: '#78350f', accent: '#fef3c7', speed: 225, chordR: 148 }
+  { name: 'Ефірний Мандрівник', instrument: 'violin', instrumentName: 'Скрипка', icon: '🎻', body: '#38bdf8', cloak: '#1e3a8a', accent: '#bae6fd', speed: 215, chordR: 135 },
+  { name: 'Зоряний Ельф', instrument: 'harp', instrumentName: 'Арфа', icon: '🎶', body: '#34d399', cloak: '#065f46', accent: '#a7f3d0', speed: 245, chordR: 130 },
+  { name: 'Кришталевий Вартовий', instrument: 'guitar', instrumentName: 'Гітара', icon: '🎸', body: '#c084fc', cloak: '#4c1d95', accent: '#f3e8ff', speed: 205, chordR: 165 },
+  { name: 'Місячний Бард', instrument: 'flute', instrumentName: 'Флейта', icon: '🪈', body: '#fbbf24', cloak: '#78350f', accent: '#fef3c7', speed: 225, chordR: 148 }
 ];
 
 export const ALL_SPARKS = [
