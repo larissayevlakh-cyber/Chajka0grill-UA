@@ -76,7 +76,7 @@ export function checkPortalUnlock() {
   const d = state.levelData;
   if (!d) return;
   const allBridgesOpen = d.bridges.every(b => b.open);
-  const bossClear = !d.boss || d.boss.defeated;
+  const bossClear = !d.bosses || d.bosses.every(b => b.defeated);
   d.portal.active = allBridgesOpen && bossClear;
 }
 
@@ -269,55 +269,71 @@ export function triggerChord() {
     }
   }
 
-  // 11. BOSS BATTLE: Great Resonance (Level 5)
-  if (d.boss && !d.boss.defeated) {
-    const boss = d.boss;
-    if (boss.shieldActive) {
-      let brokeOrb = false;
-      boss.noteOrbs.forEach(orb => {
-        if (!orb.alive) return;
-        const ox = boss.x + Math.cos(orb.angle) * 125;
-        const oy = boss.y + Math.sin(orb.angle) * 125;
-        if (Math.hypot(p.x - ox, p.y - oy) < race.chordR + 28) {
-          if (state.sphereIdx === boss.reqSphere) {
-            orb.alive = false;
-            brokeOrb = true;
-            spawnParticles(ox, oy, SPHERES[boss.reqSphere].color, 22);
-            playTone(784, 0.45, 'triangle', 0.16);
-          } else {
-            playTone(155, 0.3, 'sawtooth', 0.12);
-            showToast(`🔮 Зміни Сферу на ${SPHERES[boss.reqSphere].full}, щоб розбити Ноту!`);
+  // 11. BOSS BATTLES (Levels 1-5)
+  if (d.bosses) {
+    d.bosses.forEach(boss => {
+      if (boss.defeated) return;
+      if (boss.usesShield && boss.shieldActive) {
+        let brokeOrb = false;
+        boss.noteOrbs.forEach(orb => {
+          if (!orb.alive) return;
+          const ox = boss.x + Math.cos(orb.angle) * 125;
+          const oy = boss.y + Math.sin(orb.angle) * 125;
+          if (Math.hypot(p.x - ox, p.y - oy) < race.chordR + 28) {
+            if (state.sphereIdx === boss.reqSphere) {
+              orb.alive = false;
+              brokeOrb = true;
+              spawnParticles(ox, oy, SPHERES[boss.reqSphere].color, 22);
+              playTone(784, 0.45, 'triangle', 0.16);
+            } else {
+              playTone(155, 0.3, 'sawtooth', 0.12);
+              showToast(`🔮 Зміни Сферу на ${SPHERES[boss.reqSphere].full}, щоб розбити Ноту!`);
+            }
           }
-        }
-      });
-      if (brokeOrb && boss.noteOrbs.every(o => !o.alive)) {
-        boss.shieldActive = false;
-        playFanfare();
-        showToast('💥 Щит Великого Резонансу впав! Підійди та вдар АКОРДОМ по Ядру!');
-        updateBossUI();
-      }
-    } else {
-      // Shield is down — hit Boss Core!
-      if (Math.hypot(p.x - boss.x, p.y - boss.y) < race.chordR + 55) {
-        boss.hp = Math.max(0, boss.hp - 1);
-        boss.hitFlash = 0.4;
-        spawnParticles(boss.x, boss.y, '#f472b6', 32);
-        playTone(523.25, 0.5, 'triangle', 0.18);
-        if (boss.hp <= 0) {
-          boss.defeated = true;
+        });
+        if (brokeOrb && boss.noteOrbs.every(o => !o.alive)) {
+          boss.shieldActive = false;
           playFanfare();
-          spawnParticles(boss.x, boss.y, '#fde047', 65);
-          showToast('🏆 ПЕРЕМОГА! Великий Резонанс гармонізовано! Всі світи Ефіру врятовані!');
-        } else {
-          // Advance phase & switch required sphere color
-          boss.phase = boss.hp <= 3 ? 3 : (boss.hp <= 6 ? 2 : 1);
-          boss.reqSphere = (boss.reqSphere + 1) % 3;
-          spawnBossNoteOrbs(boss);
-          showToast(`🔮 Нова фаза боса! Налаштуй сферу: ${SPHERES[boss.reqSphere].full}`);
+          showToast(`💥 Щит ${boss.name} впав! Підійди та вдар АКОРДОМ по Ядру!`);
+          updateBossUI();
         }
-        updateBossUI();
+      } else {
+        // Shield is down (or shieldless boss) — hit Boss Core!
+        if (Math.hypot(p.x - boss.x, p.y - boss.y) < race.chordR + boss.radius + 4) {
+          boss.hp = Math.max(0, boss.hp - 1);
+          boss.hitFlash = 0.4;
+          spawnParticles(boss.x, boss.y, boss.color1 || '#f472b6', 32);
+          playTone(523.25, 0.5, 'triangle', 0.18);
+          if (boss.hp <= 0) {
+            boss.defeated = true;
+            playFanfare();
+            spawnParticles(boss.x, boss.y, '#fde047', 65);
+            if (!d.notes) d.notes = [];
+            const candidates = [boss.dropNote, 2, 3, 4, 5, 6, 7, 8].filter(n => n != null);
+            const dropNum = candidates.find(n => !state.unlockedNotes.has(n) && !d.notes.some(dn => dn.num === n));
+            if (dropNum) {
+              d.notes.push({ num: dropNum, x: boss.x, y: boss.y });
+              const fn = FRET_NOTES.find(f => f.num === dropNum);
+              showToast(`🏆 ${boss.name} переможений! Випала нота ${fn ? `${fn.num} (${fn.note})` : dropNum} — підбери її!`);
+            } else {
+              state.diamonds += 3;
+              updateDiamondsUI();
+              triggerPouchPop();
+              showToast(`🏆 ${boss.name} переможений! (+3 💎)`);
+            }
+          } else if (boss.usesShield) {
+            // Advance phase & switch required sphere color
+            boss.phase = boss.hp <= 3 ? 3 : (boss.hp <= 6 ? 2 : 1);
+            boss.reqSphere = (boss.reqSphere + 1) % 3;
+            spawnBossNoteOrbs(boss);
+            showToast(`🔮 Нова фаза боса! Налаштуй сферу: ${SPHERES[boss.reqSphere].full}`);
+          } else {
+            showToast(`⚔️ ${boss.name}: залишилось ${boss.hp}/${boss.maxHp} HP!`);
+          }
+          updateBossUI();
+        }
       }
-    }
+    });
   }
 
   checkPortalUnlock();
@@ -583,35 +599,54 @@ export function update(dt) {
     }
   });
 
-  // Boss AI (Level 5)
-  if (d.boss && !d.boss.defeated) {
-    const boss = d.boss;
-    if (boss.hitFlash > 0) boss.hitFlash -= dt;
-    boss.orbitAngle += dt * (1.2 + boss.phase * 0.35);
-    boss.noteOrbs.forEach((orb, idx) => {
-      orb.angle = boss.orbitAngle + (idx / boss.noteOrbs.length) * Math.PI * 2;
-    });
-
-    boss.attackTimer -= dt;
-    if (boss.attackTimer <= 0) {
-      boss.attackTimer = Math.max(2.1, 3.8 - boss.phase * 0.45);
-      boss.shockwaves.push({ r: 42, maxR: 340, hit: false });
-      playTone(165, 0.45, 'sawtooth', 0.11);
-    }
-
-    boss.shockwaves.forEach(sw => {
-      sw.r += (135 + boss.phase * 25) * dt;
-      const dist = Math.hypot(p.x - boss.x, p.y - boss.y);
-      if (!sw.hit && Math.abs(dist - sw.r) < 14 && p.dashTimer <= 0 && p.invuln <= 0) {
-        sw.hit = true;
-        p.invuln = 1.4;
-        state.hp = Math.max(1, state.hp - 1);
-        updateHeartsUI();
-        playTone(120, 0.4, 'sawtooth', 0.15);
-        showToast('💥 Хвиля Великого Резонансу! Використовуй ⚡ РИВОК, щоб перестрибнути хвилю!');
+  // Boss AI (Levels 1-5)
+  if (d.bosses) {
+    let nearAnyBoss = false;
+    d.bosses.forEach(boss => {
+      if (boss.defeated) return;
+      if (boss.hitFlash > 0) boss.hitFlash -= dt;
+      const distToPlayer = Math.hypot(p.x - boss.x, p.y - boss.y);
+      const engageRange = (boss.maxShockR || 240) + 180;
+      if (boss.usesShield || distToPlayer < 460) {
+        nearAnyBoss = true;
       }
+
+      if (boss.usesShield) {
+        boss.orbitAngle += dt * (1.2 + boss.phase * 0.35);
+        boss.noteOrbs.forEach((orb, idx) => {
+          orb.angle = boss.orbitAngle + (idx / boss.noteOrbs.length) * Math.PI * 2;
+        });
+      }
+
+      if (distToPlayer < engageRange) {
+        boss.attackTimer -= dt;
+        if (boss.attackTimer <= 0) {
+          boss.attackTimer = boss.usesShield ? Math.max(2.1, 3.8 - boss.phase * 0.45) : 3.2;
+          boss.shockwaves.push({ r: boss.radius * 0.8, maxR: boss.maxShockR || 240, hit: false });
+          playTone(165, 0.45, 'sawtooth', 0.11);
+        }
+      } else {
+        boss.attackTimer = Math.min(boss.attackTimer, 1.2);
+      }
+
+      boss.shockwaves.forEach(sw => {
+        sw.r += (135 + boss.phase * 25) * dt;
+        const dist = Math.hypot(p.x - boss.x, p.y - boss.y);
+        if (!sw.hit && Math.abs(dist - sw.r) < 14 && p.dashTimer <= 0 && p.invuln <= 0) {
+          sw.hit = true;
+          p.invuln = 1.4;
+          state.hp = Math.max(1, state.hp - 1);
+          updateHeartsUI();
+          playTone(120, 0.4, 'sawtooth', 0.15);
+          showToast(`💥 Хвиля ${boss.name}! Використовуй ⚡ РИВОК, щоб перестрибнути хвилю!`);
+        }
+      });
+      boss.shockwaves = boss.shockwaves.filter(sw => sw.r < sw.maxR);
     });
-    boss.shockwaves = boss.shockwaves.filter(sw => sw.r < sw.maxR);
+    const bossWrap = document.getElementById('boss-bar-wrap');
+    if (nearAnyBoss || (bossWrap && bossWrap.classList.contains('active'))) {
+      updateBossUI();
+    }
   }
 
   // Portal transition to next level

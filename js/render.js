@@ -268,11 +268,14 @@ function drawRadar(ctx) {
     ctx.arc(toRadarX(m.x), toRadarY(m.y), 2, 0, Math.PI * 2);
     ctx.fill();
   });
-  if (d.boss && !d.boss.defeated) {
-    ctx.fillStyle = '#f472b6';
-    ctx.beginPath();
-    ctx.arc(toRadarX(d.boss.x), toRadarY(d.boss.y), 4, 0, Math.PI * 2);
-    ctx.fill();
+  if (d.bosses) {
+    d.bosses.forEach(boss => {
+      if (boss.defeated) return;
+      ctx.fillStyle = boss.color1 || '#f472b6';
+      ctx.beginPath();
+      ctx.arc(toRadarX(boss.x), toRadarY(boss.y), 4, 0, Math.PI * 2);
+      ctx.fill();
+    });
   }
   if (d.portal.active) {
     ctx.fillStyle = '#fde047';
@@ -956,50 +959,63 @@ export function render(ctx) {
     ctx.fillText(`✨ ${info.name}`, sk.x, sk.y - 18 + bob);
   });
 
-  // 13. BOSS: Great Resonance (Level 5)
-  if (d.boss && !d.boss.defeated) {
-    const boss = d.boss;
-    const sp = SPHERES[boss.reqSphere];
+  // 13. BOSSES (Levels 1-5)
+  if (d.bosses) {
+    d.bosses.forEach(boss => {
+      if (boss.defeated) return;
+      const sp = SPHERES[boss.reqSphere] || SPHERES[0];
+      const r = boss.radius || 54;
 
-    boss.shockwaves.forEach(sw => {
-      ctx.strokeStyle = 'rgba(244, 114, 182, 0.78)';
-      ctx.lineWidth = 4;
+      boss.shockwaves.forEach(sw => {
+        ctx.save();
+        ctx.globalAlpha = 0.78;
+        ctx.strokeStyle = boss.color1 || '#f472b6';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(boss.x, boss.y, sw.r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      const coreGrad = ctx.createRadialGradient(boss.x, boss.y, Math.max(6, r * 0.2), boss.x, boss.y, r + 4);
+      coreGrad.addColorStop(0, boss.hitFlash > 0 ? '#ffffff' : (boss.color1 || '#f472b6'));
+      coreGrad.addColorStop(1, boss.color2 || '#4c1d95');
+      ctx.fillStyle = coreGrad;
       ctx.beginPath();
-      ctx.arc(boss.x, boss.y, sw.r, 0, Math.PI * 2);
-      ctx.stroke();
-    });
-
-    const coreGrad = ctx.createRadialGradient(boss.x, boss.y, 10, boss.x, boss.y, 58);
-    coreGrad.addColorStop(0, boss.hitFlash > 0 ? '#ffffff' : '#f472b6');
-    coreGrad.addColorStop(1, '#4c1d95');
-    ctx.fillStyle = coreGrad;
-    ctx.beginPath();
-    ctx.arc(boss.x, boss.y, 54 + Math.sin(state.time * 4) * 3, 0, Math.PI * 2);
-    ctx.fill();
-
-    if (boss.shieldActive) {
-      ctx.strokeStyle = sp.color;
-      ctx.lineWidth = 5;
-      ctx.beginPath();
-      ctx.arc(boss.x, boss.y, 76, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-
-    boss.noteOrbs.forEach(orb => {
-      if (!orb.alive) return;
-      const ox = boss.x + Math.cos(orb.angle) * 125;
-      const oy = boss.y + Math.sin(orb.angle) * 125;
-      ctx.fillStyle = sp.color;
-      ctx.beginPath();
-      ctx.arc(ox, oy, 20, 0, Math.PI * 2);
+      ctx.arc(boss.x, boss.y, r + Math.sin(state.time * 4) * 3, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = '#fff';
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      ctx.fillStyle = '#0f172a';
-      ctx.font = '800 18px sans-serif';
+
+      if (boss.usesShield && boss.shieldActive) {
+        ctx.strokeStyle = sp.color;
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.arc(boss.x, boss.y, r + 22, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      if (boss.usesShield) {
+        boss.noteOrbs.forEach(orb => {
+          if (!orb.alive) return;
+          const ox = boss.x + Math.cos(orb.angle) * 125;
+          const oy = boss.y + Math.sin(orb.angle) * 125;
+          ctx.fillStyle = sp.color;
+          ctx.beginPath();
+          ctx.arc(ox, oy, 20, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#fff';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.fillStyle = '#0f172a';
+          ctx.font = '800 18px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(orb.symbol, ox, oy + 6);
+        });
+      }
+
+      ctx.fillStyle = '#fde047';
+      ctx.font = '800 12px sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(orb.symbol, ox, oy + 6);
+      ctx.fillText(`${boss.name} (${boss.hp}/${boss.maxHp})`, boss.x, boss.y - r - 16);
     });
   }
 

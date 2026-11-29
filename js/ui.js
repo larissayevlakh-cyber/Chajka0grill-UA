@@ -18,17 +18,35 @@ export function updateLevelBanner(idx, totalLevels) {
 
 export function updateBossUI() {
   const wrap = document.getElementById('boss-bar-wrap');
-  const boss = state.levelData && state.levelData.boss;
-  if (!boss || boss.defeated) {
+  const bosses = (state.levelData && state.levelData.bosses) || [];
+  let activeBoss = null;
+  let bestDist = Infinity;
+
+  bosses.forEach(b => {
+    if (b.defeated) return;
+    const dist = Math.hypot(state.player.x - b.x, state.player.y - b.y);
+    if ((b.usesShield || dist < 440) && dist < bestDist) {
+      bestDist = dist;
+      activeBoss = b;
+    }
+  });
+
+  if (!activeBoss) {
     wrap.classList.remove('active');
     return;
   }
   wrap.classList.add('active');
-  document.getElementById('boss-hp-fill').style.width = `${Math.max(0, (boss.hp / boss.maxHp) * 100)}%`;
-  const sp = SPHERES[boss.reqSphere];
-  document.getElementById('boss-shield-hint').textContent = boss.shieldActive
-    ? `Щит: ${sp.orb} ${sp.name}`
-    : '💥 ЩИТ ЗНЯТО! Бий Ядро!';
+  document.getElementById('boss-name').textContent = activeBoss.name;
+  document.getElementById('boss-hp-fill').style.width = `${Math.max(0, (activeBoss.hp / activeBoss.maxHp) * 100)}%`;
+  const hintEl = document.getElementById('boss-shield-hint');
+  if (!activeBoss.usesShield) {
+    hintEl.textContent = `⚔️ HP: ${activeBoss.hp}/${activeBoss.maxHp}`;
+  } else {
+    const sp = SPHERES[activeBoss.reqSphere];
+    hintEl.textContent = activeBoss.shieldActive
+      ? `Щит: ${sp.orb} ${sp.name}`
+      : '💥 ЩИТ ЗНЯТО! Бий Ядро!';
+  }
 }
 
 export function updateSphereButton() {

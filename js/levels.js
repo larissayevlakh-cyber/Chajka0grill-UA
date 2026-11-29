@@ -97,6 +97,33 @@ export function spawnBossNoteOrbs(boss) {
   updateBossUI();
 }
 
+function makeBoss({ name, x, y, hp, radius = 38, color1 = '#38bdf8', color2 = '#1e3a8a', dropNote, usesShield = false, maxShockR = 210 }) {
+  const boss = {
+    name,
+    x,
+    y,
+    hp,
+    maxHp: hp,
+    radius,
+    color1,
+    color2,
+    dropNote,
+    usesShield,
+    maxShockR,
+    phase: 1,
+    reqSphere: 0,
+    shieldActive: usesShield,
+    noteOrbs: [],
+    shockwaves: [],
+    attackTimer: 3.0,
+    orbitAngle: 0,
+    hitFlash: 0,
+    defeated: false
+  };
+  if (usesShield) spawnBossNoteOrbs(boss);
+  return boss;
+}
+
 export function buildLevel(idx) {
   state.levelIdx = idx;
   const meta = LEVELS_META[idx];
@@ -118,7 +145,7 @@ export function buildLevel(idx) {
     notes: [],
     ethers: [],
     portal: { x: 0, y: 0, active: false },
-    boss: null,
+    bosses: [],
     decor: []
   };
 
@@ -151,7 +178,10 @@ export function buildLevel(idx) {
       makeCat(435, -35, 1, false),
       makeCat(430, 285, 3, true)
     ];
-    data.portal = { x: 920, y: 60, active: false };
+    data.portal = { x: 960, y: 60, active: false };
+    data.bosses = [
+      makeBoss({ name: '🌊 ВАРТОВИЙ СВІТАНКУ', x: 855, y: 60, hp: 3, radius: 36, color1: '#22d3ee', color2: '#134e4a', dropNote: 2, usesShield: false, maxShockR: 190 })
+    ];
     state.player.x = -60;
     state.player.y = 0;
   } else if (idx === 1) {
@@ -192,7 +222,11 @@ export function buildLevel(idx) {
       makeCat(-105, -55, 4, true),
       makeCat(420, 260, 0, false)
     ];
-    data.portal = { x: 940, y: 60, active: false };
+    data.portal = { x: 965, y: 60, active: false };
+    data.bosses = [
+      makeBoss({ name: '💎 АМЕТИСТОВИЙ СТРАЖ', x: 475, y: -70, hp: 3, radius: 34, color1: '#c084fc', color2: '#4c1d95', dropNote: 3, usesShield: false, maxShockR: 185 }),
+      makeBoss({ name: '💠 САПФІРОВИЙ КОЛОСС', x: 870, y: 60, hp: 4, radius: 39, color1: '#38bdf8', color2: '#1e1b4b', dropNote: 4, usesShield: false, maxShockR: 205 })
+    ];
     state.player.x = -70;
     state.player.y = 0;
   } else if (idx === 2) {
@@ -231,7 +265,10 @@ export function buildLevel(idx) {
       makeCat(910, 70, 5, true),
       makeCat(470, -100, 2, true)
     ];
-    data.portal = { x: 980, y: 0, active: false };
+    data.portal = { x: 995, y: 0, active: false };
+    data.bosses = [
+      makeBoss({ name: '🌙 ТІНЬОВИЙ ВЛАДИКА', x: 905, y: 0, hp: 5, radius: 40, color1: '#2dd4bf', color2: '#0f172a', dropNote: 5, usesShield: false, maxShockR: 215 })
+    ];
     state.player.x = -65;
     state.player.y = 10;
   } else if (idx === 3) {
@@ -269,7 +306,11 @@ export function buildLevel(idx) {
       makeCat(0, -80, 0, false),
       makeCat(470, 235, 3, true)
     ];
-    data.portal = { x: 985, y: 30, active: false };
+    data.portal = { x: 1005, y: 30, active: false };
+    data.bosses = [
+      makeBoss({ name: '☀️ СОНЯЧНИЙ АРБІТР', x: 490, y: -115, hp: 4, radius: 36, color1: '#fbbf24', color2: '#7c2d12', dropNote: 6, usesShield: false, maxShockR: 205 }),
+      makeBoss({ name: '🌟 ХМАРНИЙ ТИТАН', x: 910, y: 30, hp: 5, radius: 41, color1: '#f472b6', color2: '#4c1d95', dropNote: 7, usesShield: false, maxShockR: 225 })
+    ];
     state.player.x = -65;
     state.player.y = 0;
   } else if (idx === 4) {
@@ -282,50 +323,11 @@ export function buildLevel(idx) {
       makeCat(-250, 120, 4, false),
       makeCat(-220, -45, 1, true)
     ];
-    data.boss = {
-      x: 80,
-      y: 0,
-      hp: 9,
-      maxHp: 9,
-      phase: 1,
-      reqSphere: 0,
-      shieldActive: true,
-      noteOrbs: [],
-      shockwaves: [],
-      attackTimer: 3.2,
-      orbitAngle: 0,
-      hitFlash: 0,
-      defeated: false
-    };
-    spawnBossNoteOrbs(data.boss);
+    data.bosses = [
+      makeBoss({ name: '🔮 ВЕЛИКИЙ РЕЗОНАНС', x: 80, y: 0, hp: 9, radius: 54, color1: '#f472b6', color2: '#4c1d95', dropNote: 8, usesShield: true, maxShockR: 340 })
+    ];
     state.player.x = -210;
     state.player.y = 0;
-  }
-
-  // Spawn collectible musical notes (2..8) across levels 1..4
-  const LEVEL_NOTES = {
-    0: [
-      { num: 2, x: 85, y: 74 },
-      { num: 3, x: 525, y: -40 },
-      { num: 5, x: 395, y: 225 }
-    ],
-    1: [
-      { num: 4, x: -95, y: 72 },
-      { num: 6, x: 485, y: -45 }
-    ],
-    2: [
-      { num: 7, x: 480, y: 120 }
-    ],
-    3: [
-      { num: 8, x: 515, y: 100 }
-    ]
-  };
-  if (LEVEL_NOTES[idx]) {
-    LEVEL_NOTES[idx].forEach((n, nIdx) => {
-      if (!state.unlockedNotes.has(n.num)) {
-        data.notes.push({ num: n.num, x: n.x, y: n.y, phase: nIdx * 1.3 });
-      }
-    });
   }
 
   // Spawn collectible Ether Spheres (0: Blue Ether, 1: Purple Harp, 2: Gold Acoustic)
