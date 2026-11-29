@@ -391,6 +391,11 @@ canvas {
 #btn-sphere:active {
   transform: scale(0.92);
 }
+#btn-sphere.locked {
+  opacity: 0.62;
+  border-color: rgba(148, 163, 184, 0.35);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
 #btn-sphere .sphere-orb {
   font-size: 20px;
   line-height: 1;

@@ -313,20 +313,25 @@ export function playInstrumentNote(freq, duration = 0.85, instrument = 'guitar',
 
 export function playChordSound(sphereIdx, tamedCount = 0, instrument = 'guitar') {
   const sp = SPHERES[sphereIdx];
-  const strumStep =
-    instrument === 'harp' ? 0.075 :
-    instrument === 'flute' ? 0.055 :
-    instrument === 'violin' ? 0.035 :
-    0.032;
-  const noteDur =
-    instrument === 'harp' ? 1.35 :
-    instrument === 'violin' ? 0.95 :
-    instrument === 'flute' ? 0.85 :
-    1.0;
+  if (!sp) {
+    // No Ether Sphere equipped yet — play only the single starting note Do (До)
+    playInstrumentNote(261.63, 0.85, instrument, 0.14, 0);
+  } else {
+    const strumStep =
+      instrument === 'harp' ? 0.075 :
+      instrument === 'flute' ? 0.055 :
+      instrument === 'violin' ? 0.035 :
+      0.032;
+    const noteDur =
+      instrument === 'harp' ? 1.35 :
+      instrument === 'violin' ? 0.95 :
+      instrument === 'flute' ? 0.85 :
+      1.0;
 
-  sp.freqs.forEach((f, idx) => {
-    playInstrumentNote(f, noteDur, instrument, 0.11, idx * strumStep);
-  });
+    sp.freqs.forEach((f, idx) => {
+      playInstrumentNote(f, noteDur, instrument, 0.11, idx * strumStep);
+    });
+  }
 
   // Tamed Sparks sing harmonizing overtones
   if (tamedCount > 0) {

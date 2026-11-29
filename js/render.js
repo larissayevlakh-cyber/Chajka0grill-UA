@@ -1,4 +1,4 @@
-import { SPHERES, RACES, ALL_SPARKS, FRET_NOTES } from './config.js';
+import { NEUTRAL_SPHERE, SPHERES, RACES, ALL_SPARKS, FRET_NOTES } from './config.js';
 import { state, viewport } from './state.js';
 import { LEVELS_META } from './levels.js';
 
@@ -537,6 +537,50 @@ export function render(ctx) {
     });
   }
 
+  // 3d. Collectible Ether Spheres (unlock Ethers in inventory)
+  if (d.ethers) {
+    d.ethers.forEach(eth => {
+      if (state.unlockedSpheres.has(eth.id)) return;
+      const sp = SPHERES[eth.id];
+      const bob = Math.sin(state.time * 2.6 + eth.phase) * 4;
+      const ex = eth.x;
+      const ey = eth.y + bob;
+
+      const aura = ctx.createRadialGradient(ex, ey, 4, ex, ey, 30);
+      aura.addColorStop(0, sp.glow);
+      aura.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(ex, ey, 30, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.save();
+      ctx.translate(ex, ey);
+      ctx.rotate(state.time * 1.4 + eth.phase);
+      ctx.strokeStyle = sp.color;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 5]);
+      ctx.beginPath();
+      ctx.arc(0, 0, 19, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.fillStyle = sp.color;
+      ctx.beginPath();
+      ctx.arc(ex, ey, 11, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(ex - 3, ey - 3, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = '700 10.5px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(sp.full, ex, ey - 24);
+    });
+  }
+
   // 4. Shrine / Star Portal Ring
   if (d.portal) {
     const pt = d.portal;
@@ -996,7 +1040,7 @@ export function render(ctx) {
   // 16. Player Character (glowing aura + directional aim arc + trailing cloak + face/eyes + golden instrument)
   const p = state.player;
   const race = RACES[state.raceIdx];
-  const sp = SPHERES[state.sphereIdx];
+  const sp = SPHERES[state.sphereIdx] || NEUTRAL_SPHERE;
   const ang = p.facingAngle;
   const fx = Math.cos(ang);
   const fy = Math.sin(ang);

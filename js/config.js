@@ -1,3 +1,14 @@
+export const NEUTRAL_SPHERE = {
+  id: -1,
+  name: 'НЕМАЄ',
+  full: '🎵 Лише нота До',
+  orb: '🔒',
+  color: '#cbd5e1',
+  glow: 'rgba(203, 213, 225, 0.25)',
+  type: 'sine',
+  freqs: [261.63]
+};
+
 export const SPHERES = [
   { id: 0, name: 'ЕФІР', full: '🔵 Блакитний Ефір', orb: '🔵', color: '#38bdf8', glow: 'rgba(56,189,248,0.45)', type: 'triangle', freqs: [261.63, 329.63, 392.00, 493.88] },
   { id: 1, name: 'АРФА', full: '🟣 Фіолетова Арфа', orb: '🟣', color: '#c084fc', glow: 'rgba(192,132,252,0.45)', type: 'sine', freqs: [293.66, 369.99, 440.00, 587.33] },

@@ -1,7 +1,7 @@
-import { SPHERES, RACES, ALL_SPARKS, FRET_NOTES } from './config.js';
+import { NEUTRAL_SPHERE, SPHERES, RACES, ALL_SPARKS, FRET_NOTES } from './config.js';
 import { state, input, viewport } from './state.js';
 import { initAudio, playTone, playInstrumentNote, playChordSound, playFanfare, playPurr, playDiamondPickup } from './audio.js';
-import { showToast, updateHeartsUI, updateBossUI, updateSparksCountUI, updateDiamondsUI, updateFretboardUI } from './ui.js';
+import { showToast, updateHeartsUI, updateBossUI, updateSparksCountUI, updateDiamondsUI, updateFretboardUI, updateSphereButton } from './ui.js';
 import { LEVELS_META, buildLevel, spawnBossNoteOrbs } from './levels.js';
 
 export function spawnParticles(x, y, color, count = 14) {
@@ -85,7 +85,7 @@ export function triggerChord() {
   initAudio();
   const p = state.player;
   const race = RACES[state.raceIdx];
-  const sp = SPHERES[state.sphereIdx];
+  const sp = SPHERES[state.sphereIdx] || NEUTRAL_SPHERE;
   const d = state.levelData;
 
   playChordSound(state.sphereIdx, state.tamedSparks.size, race.instrument);
@@ -241,7 +241,7 @@ export function triggerChord() {
         }
       } else {
         playTone(165, 0.3, 'sawtooth', 0.11);
-        showToast(`🎚️ Потрібна сфера: ${SPHERES[alt.reqSphere].full}! Зміни її кнопкою знизу зліва.`);
+        showToast(`🎚️ Потрібен Ефір: ${SPHERES[alt.reqSphere].full}! Зміни його кнопкою «Ефір» (Q/E).`);
       }
     }
   });
@@ -481,6 +481,21 @@ export function update(dt) {
           showToast(`🎵 Знайдено ноту ${fn.num} (${fn.note})! Тепер вона доступна на Грифі!`);
         }
         spawnParticles(note.x, note.y, '#c4b5fd', 20);
+      }
+    });
+  }
+
+  // Collect Ether Spheres to unlock them in inventory
+  if (d.ethers) {
+    d.ethers.forEach(eth => {
+      if (!state.unlockedSpheres.has(eth.id) && Math.hypot(p.x - eth.x, p.y - eth.y) < 34) {
+        state.unlockedSpheres.add(eth.id);
+        state.sphereIdx = eth.id;
+        updateSphereButton();
+        const sp = SPHERES[eth.id];
+        playFanfare();
+        spawnParticles(eth.x, eth.y, sp.color, 28);
+        showToast(`✨ Знайдено ${sp.full}! Тепер доступно в інвентарі!`);
       }
     });
   }

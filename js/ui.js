@@ -1,4 +1,4 @@
-import { SPHERES, RACES, ALL_SPARKS, FRET_NOTES } from './config.js';
+import { NEUTRAL_SPHERE, SPHERES, RACES, ALL_SPARKS, FRET_NOTES } from './config.js';
 import { state, input } from './state.js';
 import { initAudio, playTone, playInstrumentNote, playFanfare, isSoundEnabled, setSoundEnabled } from './audio.js';
 
@@ -32,22 +32,49 @@ export function updateBossUI() {
 }
 
 export function updateSphereButton() {
-  const sp = SPHERES[state.sphereIdx];
+  const unlockedCount = state.unlockedSpheres.size;
+  const sp = SPHERES[state.sphereIdx] || NEUTRAL_SPHERE;
   const btn = document.getElementById('btn-sphere');
-  document.getElementById('sphere-orb').textContent = sp.orb;
-  document.getElementById('sphere-name').textContent = sp.name;
+  const orbEl = document.getElementById('sphere-orb');
+  const nameEl = document.getElementById('sphere-name');
+  const subEl = document.getElementById('sphere-sub');
+  const chordLabelEl = document.getElementById('chord-label');
+
+  if (unlockedCount === 0 || state.sphereIdx < 0) {
+    btn.classList.add('locked');
+    orbEl.textContent = '🔒';
+    nameEl.textContent = 'НЕМАЄ';
+    if (subEl) subEl.textContent = `Ефір 0/${SPHERES.length}`;
+    btn.style.borderColor = '';
+    btn.style.boxShadow = '';
+    if (chordLabelEl) chordLabelEl.textContent = 'НОТА ДО';
+    return;
+  }
+
+  btn.classList.remove('locked');
+  orbEl.textContent = sp.orb;
+  nameEl.textContent = sp.name;
+  if (subEl) subEl.textContent = `Ефір ${unlockedCount}/${SPHERES.length}`;
   btn.style.borderColor = sp.color;
   btn.style.boxShadow = `0 0 18px ${sp.glow}`;
+  if (chordLabelEl) chordLabelEl.textContent = 'АКОРД';
 }
 
 export function cycleSphere() {
   initAudio();
-  state.sphereIdx = (state.sphereIdx + 1) % SPHERES.length;
+  const inst = RACES[state.raceIdx] ? RACES[state.raceIdx].instrument : 'guitar';
+  if (state.unlockedSpheres.size === 0) {
+    playInstrumentNote(261.63, 0.45, inst, 0.12);
+    showToast('🔒 Ефірів ще немає! Грай нотою «До» та шукай Сфери Ефіру на островах.');
+    return;
+  }
+  const owned = Array.from(state.unlockedSpheres).sort((a, b) => a - b);
+  const pos = owned.indexOf(state.sphereIdx);
+  state.sphereIdx = owned[(pos + 1) % owned.length];
   updateSphereButton();
   const sp = SPHERES[state.sphereIdx];
-  const inst = RACES[state.raceIdx] ? RACES[state.raceIdx].instrument : 'guitar';
   playInstrumentNote(sp.freqs[2], 0.45, inst, 0.12);
-  showToast(`Сфера: ${sp.full}`);
+  showToast(`Ефір: ${sp.full}`);
 }
 
 export function updateHeartsUI() {
@@ -229,7 +256,7 @@ export function initUI({ levelsMeta, onStartGame, onSelectLevel, onTriggerChord,
         showToast(`🔒 Нота «${fn.note}» ще не знайдена! Шукай летючі ноти на островах!`);
         return;
       }
-      const sp = SPHERES[state.sphereIdx];
+      const sp = SPHERES[state.sphereIdx] || NEUTRAL_SPHERE;
       const inst = RACES[state.raceIdx] ? RACES[state.raceIdx].instrument : 'guitar';
       playInstrumentNote(fn.freq, 0.72, inst, 0.14);
       state.waves.push({ x: state.player.x, y: state.player.y, r: 10, maxR: 90, color: sp.color, alpha: 0.7 });
