@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="theme-color" content="#070b19" />
+  <meta name="theme-color" content="#071d26" />
   <title>Відлуння Ефіру — Echoes of Aether</title>
   <link rel="stylesheet" href="css/style.css" />
 </head>
@@ -18,18 +18,21 @@
       <div class="top-bar">
         <div class="top-left">
           <div class="pill-row">
-            <button class="hud-btn" id="btn-levels">🗺️ Рівень 1/5</button>
-            <button class="hud-btn" id="btn-sparks">✨ Іскри (0/6)</button>
-            <button class="hud-btn" id="btn-bard">🎹 Гриф</button>
-            <button class="hud-btn" id="btn-audio">🔊</button>
-            <span class="hearts-box" id="hearts-display">❤️❤️❤️❤️❤️</span>
+            <button class="hud-btn" id="btn-levels" title="Вибір рівня (L)">🗺️ Рівень 1/5</button>
+            <button class="hud-btn" id="btn-sparks" title="Супутники (K)">✨ Супутники (0/6)</button>
           </div>
-          <div class="location-banner" id="loc-banner">
-            <strong id="lvl-name">Рівень 1: Архіпелаг Світанку</strong>
-            <span id="loc-sub">Острів Світанку • Пробуди Моноліти акордом</span>
+          <div class="pill-row">
+            <button class="hud-btn" id="btn-bard" title="Ефірний гриф (B)">🎹 Гриф</button>
+          </div>
+          <div class="pill-row">
+            <span class="hearts-box" id="hearts-display" aria-label="Гармонія">🌸🌸🌸🌸🌸</span>
           </div>
         </div>
-        <!-- Top-right space reserved for live Mini-Radar drawn on canvas -->
+
+        <div class="top-right">
+          <button class="hud-btn audio-btn" id="btn-audio" title="Звук (M)">🔊</button>
+          <!-- Radar is rendered directly below on canvas -->
+        </div>
       </div>
 
       <!-- Interactive Bard Fretboard -->
@@ -42,20 +45,20 @@
       </div>
     </div>
 
-    <!-- Center Toast & Boss Bar -->
-    <div style="display:flex;flex-direction:column;gap:8px;align-items:center;">
-      <div id="boss-bar-wrap">
-        <div class="boss-title-row">
-          <span id="boss-name">🔮 ВЕЛИКИЙ РЕЗОНАНС</span>
-          <span id="boss-shield-hint">Щит: 🔵 Ефір</span>
+    <!-- Bottom HUD: Toast, Boss Bar & Touch/PC Controls -->
+    <div class="bottom-hud">
+      <div class="status-stack">
+        <div id="boss-bar-wrap">
+          <div class="boss-title-row">
+            <span id="boss-name">🔮 ВЕЛИКИЙ РЕЗОНАНС</span>
+            <span id="boss-shield-hint">Щит: 🔵 Ефір</span>
+          </div>
+          <div class="boss-hp-bg"><div id="boss-hp-fill"></div></div>
         </div>
-        <div class="boss-hp-bg"><div id="boss-hp-fill"></div></div>
+        <div id="toast">Зіграй АКОРД поруч із Монолітом!</div>
       </div>
-      <div id="toast">Зіграй АКОРД поруч із Монолітом!</div>
-    </div>
 
-    <!-- Bottom Touch & Action Controls -->
-    <div class="bottom-controls">
+      <div class="bottom-controls">
       <div class="left-cluster">
         <div class="dpad">
           <button class="dpad-btn" id="btn-up">▲</button>
@@ -64,28 +67,34 @@
           <button class="dpad-btn" id="btn-right">▶</button>
           <div class="dpad-center"></div>
         </div>
-
-        <!-- Musical Sphere Switcher placed ergonomically right next to D-Pad -->
-        <button id="btn-sphere" title="Змінити музичну сферу (Q / E)">
-          <span class="sphere-orb" id="sphere-orb">🔵</span>
-          <span class="sphere-name" id="sphere-name">ЕФІР</span>
-          <span class="sphere-sub">Сфера</span>
-        </button>
+        <span class="pc-key-legend">WASD / ↑↓←→</span>
       </div>
 
       <div class="right-cluster">
         <div class="action-row">
-          <button class="btn-dash" id="btn-dash">
-            <span style="font-size:18px;">⚡</span>
-            <span>РИВОК</span>
+          <!-- Musical Sphere Switcher -->
+          <button id="btn-sphere" title="Змінити музичну сферу (Q / E)">
+            <span class="sphere-orb" id="sphere-orb">🔵</span>
+            <span class="sphere-name" id="sphere-name">ЕФІР</span>
+            <span class="sphere-sub">Сфера</span>
+            <span class="pc-keycap">Q/E</span>
           </button>
-          <button class="btn-chord" id="btn-chord">
-            <span style="font-size:24px;">🎸</span>
+
+          <button class="btn-dash" id="btn-dash" title="Ривок (Shift / ПКМ)">
+            <span class="action-icon">⚡</span>
+            <span>РИВОК</span>
+            <span class="pc-keycap">Shift</span>
+          </button>
+
+          <button class="btn-chord" id="btn-chord" title="Акорд (Пробіл / ЛКМ)">
+            <span class="action-icon">🎸</span>
             <span>АКОРД</span>
+            <span class="pc-keycap">Space</span>
           </button>
         </div>
       </div>
     </div>
+  </div>
   </div>
 
   <!-- Start / Character Modal -->
@@ -115,6 +124,9 @@
           <div class="desc">Глибоке відлуння нот</div>
         </div>
       </div>
+      <p class="controls-hint">
+        <b>Телефон:</b> кнопки на екрані • <b>ПК:</b> WASD/Стрілки, Пробіл/ЛКМ — Акорд, Shift/ПКМ — Ривок, Q/E — Сфера
+      </p>
       <button class="primary-btn" id="btn-start-game">🎶 Почати подорож</button>
     </div>
   </div>
@@ -132,7 +144,7 @@
   <!-- Sparks Companions Modal -->
   <div class="modal-backdrop hidden" id="sparks-modal">
     <div class="modal-card">
-      <h1>✨ Іскри-Супутники</h1>
+      <h1>✨ Супутники-Іскри</h1>
       <p>Кожна приручена Іскра летить за тобою та додає свій музичний голос до кожного твого акорду!</p>
       <div id="sparks-list"></div>
       <button class="hud-btn" id="btn-close-sparks" style="margin-top:8px;width:100%;justify-content:center;padding:10px;">Закрити</button>

@@ -12,25 +12,26 @@ function drawBackground(ctx, meta) {
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, W, H);
 
-  // Twinkling Stars (Parallax)
-  ctx.fillStyle = '#ffffff';
-  for (let i = 0; i < 65; i++) {
-    const sx = ((i * 197) % W - state.player.x * 0.06 + W * 4) % W;
-    const sy = ((i * 131) % H - state.player.y * 0.06 + H * 4) % H;
-    const alpha = 0.25 + 0.55 * Math.sin(state.time * 2 + i);
-    ctx.globalAlpha = Math.max(0.1, alpha);
+  // Multi-layered Twinkling Stars (Parallax)
+  for (let i = 0; i < 85; i++) {
+    const sx = ((i * 197 + (i % 5) * 31) % W - state.player.x * (0.04 + (i % 3) * 0.02) + W * 6) % W;
+    const sy = ((i * 131 + (i % 7) * 23) % H - state.player.y * (0.04 + (i % 3) * 0.02) + H * 6) % H;
+    const pulse = 0.3 + 0.6 * Math.sin(state.time * 1.8 + i * 0.9);
+    const r = i % 9 === 0 ? 2.4 : (i % 3 === 0 ? 1.6 : 1.0);
+    ctx.globalAlpha = Math.max(0.14, pulse);
+    ctx.fillStyle = i % 7 === 0 ? '#bae6fd' : '#ffffff';
     ctx.beginPath();
-    ctx.arc(sx, sy, (i % 3 === 0 ? 1.8 : 1.1), 0, Math.PI * 2);
+    ctx.arc(sx, sy, r, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.globalAlpha = 1;
 
-  // Northern Lights (Aurora ribbons)
+  // Soft Northern Lights (Aurora ribbons)
   for (let a = 0; a < 2; a++) {
     ctx.beginPath();
-    ctx.moveTo(0, H * (0.18 + a * 0.08));
+    ctx.moveTo(0, H * (0.16 + a * 0.09));
     for (let x = 0; x <= W; x += 60) {
-      const y = H * (0.18 + a * 0.08) + Math.sin(x * 0.006 + state.time * 0.8 + a * 2) * 28;
+      const y = H * (0.16 + a * 0.09) + Math.sin(x * 0.006 + state.time * 0.7 + a * 2) * 24;
       ctx.lineTo(x, y);
     }
     ctx.lineTo(W, 0);
@@ -61,106 +62,246 @@ function drawBackground(ctx, meta) {
 }
 
 function drawIsland3D(ctx, isl, meta) {
-  // 3D Rocky Underbelly & Stalactites
+  // 1. Curved 3D Rocky Underbelly meeting exact left/right ellipse rim
   ctx.fillStyle = meta.rockColor;
   ctx.beginPath();
-  ctx.moveTo(isl.x - isl.rx + 10, isl.y + 8);
-  ctx.lineTo(isl.x - isl.rx * 0.55, isl.y + isl.ry + 68);
-  ctx.lineTo(isl.x, isl.y + isl.ry + 92);
-  ctx.lineTo(isl.x + isl.rx * 0.55, isl.y + isl.ry + 65);
-  ctx.lineTo(isl.x + isl.rx - 10, isl.y + 8);
+  ctx.moveTo(isl.x - isl.rx, isl.y);
+  ctx.bezierCurveTo(
+    isl.x - isl.rx, isl.y + isl.ry * 1.18,
+    isl.x + isl.rx, isl.y + isl.ry * 1.18,
+    isl.x + isl.rx, isl.y
+  );
   ctx.closePath();
   ctx.fill();
 
-  // Glowing Ether Veins on the rock base
+  // 2. Hanging Dark Triangular Stalactite Spikes along the bottom rim
+  const spikeCount = 13;
+  ctx.fillStyle = '#07151b';
+  for (let i = 1; i < spikeCount; i++) {
+    const angle = (i / spikeCount) * Math.PI; // 0..PI along bottom arc
+    const bx = isl.x + Math.cos(angle) * isl.rx * 0.94;
+    const by = isl.y + 24 + Math.sin(angle) * isl.ry * 0.89;
+    const spikeH = 14 + ((i * 19) % 22);
+    const spikeW = 6.5 + (i % 3) * 2;
+    ctx.beginPath();
+    ctx.moveTo(bx - spikeW, by - 4);
+    ctx.lineTo(bx + spikeW, by - 4);
+    ctx.lineTo(bx + ((i % 2 === 0) ? 1 : -1), by + spikeH);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Subtle glowing Ether Veins cleanly inside the underbelly
   ctx.strokeStyle = meta.islandRim;
-  ctx.globalAlpha = 0.35 + 0.2 * Math.sin(state.time * 2.5);
-  ctx.lineWidth = 2;
+  ctx.globalAlpha = 0.22 + 0.12 * Math.sin(state.time * 2.2);
+  ctx.lineWidth = 1.5;
   ctx.beginPath();
-  ctx.moveTo(isl.x - isl.rx * 0.35, isl.y + isl.ry * 0.65);
-  ctx.lineTo(isl.x - 18, isl.y + isl.ry + 55);
-  ctx.lineTo(isl.x + 25, isl.y + isl.ry + 32);
+  ctx.moveTo(isl.x - isl.rx * 0.35, isl.y + isl.ry * 0.85);
+  ctx.lineTo(isl.x - 20, isl.y + isl.ry + 12);
+  ctx.lineTo(isl.x + 18, isl.y + isl.ry + 5);
   ctx.stroke();
   ctx.globalAlpha = 1;
 
-  // Island Top Surface
-  const surfGrad = ctx.createRadialGradient(isl.x, isl.y - 20, 20, isl.x, isl.y, isl.rx);
+  // 3. Island Top Surface
+  const surfGrad = ctx.createRadialGradient(isl.x, isl.y - 16, 20, isl.x, isl.y, isl.rx);
   surfGrad.addColorStop(0, meta.islandTop);
-  surfGrad.addColorStop(1, '#0b192c');
+  surfGrad.addColorStop(1, meta.rockColor);
   ctx.fillStyle = surfGrad;
   ctx.beginPath();
   ctx.ellipse(isl.x, isl.y, isl.rx, isl.ry, 0, 0, Math.PI * 2);
   ctx.fill();
 
+  // Outer glowing rim
   ctx.strokeStyle = meta.islandRim;
-  ctx.lineWidth = 2.5;
+  ctx.lineWidth = 2.4;
   ctx.stroke();
 
-  // Island Name Label
-  ctx.fillStyle = 'rgba(226, 232, 240, 0.5)';
-  ctx.font = '600 11px sans-serif';
+  // Inner concentric thin golden/accent ring
+  ctx.save();
+  ctx.strokeStyle = meta.islandRim;
+  ctx.globalAlpha = 0.38;
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.ellipse(isl.x, isl.y, isl.rx - 10, isl.ry - 8, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+
+  // Subtle Island Name Label near bottom edge
+  ctx.fillStyle = 'rgba(226, 232, 240, 0.42)';
+  ctx.font = '600 10.5px sans-serif';
   ctx.textAlign = 'center';
   ctx.fillText(isl.name, isl.x, isl.y + isl.ry - 16);
 }
 
+function drawDecor(ctx, dec) {
+  const sway = Math.sin(state.time * 2.2 + dec.phase) * 2.2;
+  if (dec.kind === 'diamond') {
+    const pulse = 0.78 + 0.22 * Math.sin(state.time * 3 + dec.phase);
+    // Soft radial aura
+    const glow = ctx.createRadialGradient(dec.x, dec.y, 1, dec.x, dec.y, 18);
+    glow.addColorStop(0, `rgba(250, 234, 120, ${0.42 * pulse})`);
+    glow.addColorStop(1, 'rgba(250, 234, 120, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(dec.x, dec.y, 18, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Bright diamond crystal
+    ctx.fillStyle = '#fef08a';
+    ctx.beginPath();
+    ctx.moveTo(dec.x, dec.y - 7);
+    ctx.lineTo(dec.x + 5, dec.y);
+    ctx.lineTo(dec.x, dec.y + 7);
+    ctx.lineTo(dec.x - 5, dec.y);
+    ctx.closePath();
+    ctx.fill();
+  } else if (dec.kind === 'tree') {
+    ctx.strokeStyle = 'rgba(130, 148, 72, 0.7)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(dec.x, dec.y + 4);
+    ctx.lineTo(dec.x + sway * 0.4, dec.y - 8);
+    ctx.stroke();
+
+    ctx.fillStyle = 'rgba(130, 148, 72, 0.65)';
+    ctx.beginPath();
+    ctx.arc(dec.x + sway * 0.4, dec.y - 10, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (dec.kind === 'square') {
+    ctx.strokeStyle = 'rgba(148, 165, 80, 0.52)';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(dec.x - 4.5, dec.y - 4.5, 9, 9);
+  } else if (dec.kind === 'shard') {
+    ctx.fillStyle = 'rgba(163, 152, 68, 0.55)';
+    ctx.beginPath();
+    ctx.moveTo(dec.x, dec.y - 13);
+    ctx.lineTo(dec.x + 5.5, dec.y);
+    ctx.lineTo(dec.x, dec.y + 6);
+    ctx.lineTo(dec.x - 5.5, dec.y);
+    ctx.closePath();
+    ctx.fill();
+  } else {
+    // Golden grass blade
+    ctx.strokeStyle = 'rgba(163, 174, 86, 0.68)';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(dec.x, dec.y + 4);
+    ctx.lineTo(dec.x + sway + 2, dec.y - 7);
+    ctx.stroke();
+  }
+}
+
 function drawRadar(ctx) {
   const d = state.levelData;
-  if (!d) return;
+  if (!d || d.islands.length === 0) return;
   const W = viewport.width;
-  const size = W < 440 ? 78 : 96;
+  const size = W < 440 ? 90 : 108;
   const rx = W - size - 12;
-  const ry = 12;
+  const ry = 56; // Positioned neatly right below the audio toggle button
 
   ctx.save();
-  ctx.fillStyle = 'rgba(10, 16, 36, 0.76)';
-  ctx.strokeStyle = 'rgba(125, 211, 252, 0.38)';
+  ctx.fillStyle = 'rgba(10, 18, 36, 0.86)';
+  ctx.strokeStyle = 'rgba(125, 211, 252, 0.3)';
   ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.roundRect(rx, ry, size, size, 16);
   ctx.fill();
   ctx.stroke();
 
+  // Compute bounding box of all islands to fit the whole archipelago neatly
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  d.islands.forEach(isl => {
+    minX = Math.min(minX, isl.x - isl.rx);
+    maxX = Math.max(maxX, isl.x + isl.rx);
+    minY = Math.min(minY, isl.y - isl.ry);
+    maxY = Math.max(maxY, isl.y + isl.ry);
+  });
+
+  const pad = 10;
+  const labelH = 16;
+  const mapW = size - pad * 2;
+  const mapH = size - pad * 2 - labelH;
+  const spanX = Math.max(200, maxX - minX);
+  const spanY = Math.max(200, maxY - minY);
+  const scale = Math.min(mapW / spanX, mapH / spanY);
+  const midX = (minX + maxX) / 2;
+  const midY = (minY + maxY) / 2;
   const cx = rx + size / 2;
-  const cy = ry + size / 2;
-  const scale = 0.036;
+  const cy = ry + pad + mapH / 2;
+
+  const toRadarX = (wx) => cx + (wx - midX) * scale;
+  const toRadarY = (wy) => cy + (wy - midY) * scale;
+
+  // Bridges on radar
+  d.bridges.forEach(br => {
+    const a = d.islands[br.from];
+    const b = d.islands[br.to];
+    ctx.strokeStyle = br.open ? 'rgba(125, 211, 252, 0.78)' : 'rgba(148, 163, 184, 0.25)';
+    ctx.lineWidth = br.open ? 1.8 : 1;
+    ctx.beginPath();
+    ctx.moveTo(toRadarX(a.x), toRadarY(a.y));
+    ctx.lineTo(toRadarX(b.x), toRadarY(b.y));
+    ctx.stroke();
+  });
 
   // Islands on radar
   d.islands.forEach(isl => {
-    ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
+    ctx.fillStyle = 'rgba(42, 108, 92, 0.55)';
+    ctx.strokeStyle = 'rgba(148, 186, 120, 0.65)';
+    ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.ellipse(
-      cx + (isl.x - state.player.x) * scale,
-      cy + (isl.y - state.player.y) * scale,
-      isl.rx * scale,
-      isl.ry * scale,
+      toRadarX(isl.x),
+      toRadarY(isl.y),
+      Math.max(4, isl.rx * scale),
+      Math.max(3, isl.ry * scale),
       0, 0, Math.PI * 2
     );
     ctx.fill();
+    ctx.stroke();
   });
 
   // Monoliths / Boss / Portal dots
   d.monoliths.forEach(m => {
-    ctx.fillStyle = m.active ? '#34d399' : '#38bdf8';
-    ctx.fillRect(cx + (m.x - state.player.x) * scale - 2, cy + (m.y - state.player.y) * scale - 2, 4, 4);
+    ctx.fillStyle = m.active ? '#34d399' : '#fef08a';
+    ctx.beginPath();
+    ctx.arc(toRadarX(m.x), toRadarY(m.y), 2, 0, Math.PI * 2);
+    ctx.fill();
   });
   if (d.boss && !d.boss.defeated) {
     ctx.fillStyle = '#f472b6';
     ctx.beginPath();
-    ctx.arc(cx + (d.boss.x - state.player.x) * scale, cy + (d.boss.y - state.player.y) * scale, 4.5, 0, Math.PI * 2);
+    ctx.arc(toRadarX(d.boss.x), toRadarY(d.boss.y), 4, 0, Math.PI * 2);
     ctx.fill();
   }
   if (d.portal.active) {
     ctx.fillStyle = '#fde047';
     ctx.beginPath();
-    ctx.arc(cx + (d.portal.x - state.player.x) * scale, cy + (d.portal.y - state.player.y) * scale, 4, 0, Math.PI * 2);
+    ctx.arc(toRadarX(d.portal.x), toRadarY(d.portal.y), 3.2, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  // Player dot in center
+  // Player glowing dot
+  const px = toRadarX(state.player.x);
+  const py = toRadarY(state.player.y);
+  const pGlow = ctx.createRadialGradient(px, py, 1, px, py, 7);
+  pGlow.addColorStop(0, 'rgba(186, 230, 253, 0.9)');
+  pGlow.addColorStop(1, 'rgba(56, 189, 248, 0)');
+  ctx.fillStyle = pGlow;
+  ctx.beginPath();
+  ctx.arc(px, py, 7, 0, Math.PI * 2);
+  ctx.fill();
+
   ctx.fillStyle = '#ffffff';
   ctx.beginPath();
-  ctx.arc(cx, cy, 3, 0, Math.PI * 2);
+  ctx.arc(px, py, 2.5, 0, Math.PI * 2);
   ctx.fill();
+
+  // "РАДАР" label at bottom of radar card
+  ctx.fillStyle = 'rgba(203, 213, 225, 0.85)';
+  ctx.font = '700 9px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('РАДАР', rx + size / 2, ry + size - 7);
   ctx.restore();
 }
 
@@ -184,11 +325,11 @@ export function render(ctx) {
     ctx.moveTo(a.x, a.y);
     ctx.lineTo(b.x, b.y);
     if (br.open) {
-      ctx.strokeStyle = 'rgba(125, 211, 252, 0.45)';
+      ctx.strokeStyle = 'rgba(125, 211, 252, 0.35)';
       ctx.lineWidth = 42;
       ctx.stroke();
       ctx.strokeStyle = '#e0f2fe';
-      ctx.lineWidth = 3;
+      ctx.lineWidth = 2.5;
       ctx.setLineDash([10, 8]);
       ctx.stroke();
       ctx.setLineDash([]);
@@ -204,69 +345,84 @@ export function render(ctx) {
   // 2. 3D Floating Islands
   d.islands.forEach(isl => drawIsland3D(ctx, isl, meta));
 
-  // 3. Decorative swaying grass, flowers & crystals
-  d.decor.forEach(dec => {
-    const sway = Math.sin(state.time * 2.4 + dec.phase) * 3;
-    if (dec.kind === 'grass') {
-      ctx.strokeStyle = 'rgba(52, 211, 153, 0.55)';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(dec.x, dec.y);
-      ctx.lineTo(dec.x + sway, dec.y - 10);
-      ctx.stroke();
-    } else if (dec.kind === 'flower') {
-      ctx.fillStyle = '#f472b6';
-      ctx.beginPath();
-      ctx.arc(dec.x + sway * 0.5, dec.y - 5, 3, 0, Math.PI * 2);
-      ctx.fill();
-    } else {
-      ctx.fillStyle = 'rgba(192, 132, 252, 0.65)';
-      ctx.beginPath();
-      ctx.moveTo(dec.x, dec.y - 12);
-      ctx.lineTo(dec.x + 5, dec.y);
-      ctx.lineTo(dec.x - 5, dec.y);
-      ctx.closePath();
-      ctx.fill();
-    }
-  });
+  // 3. Decorative diamonds, trees, grass, squares, shards
+  d.decor.forEach(dec => drawDecor(ctx, dec));
 
-  // 4. Star Portal
+  // 4. Shrine / Star Portal Ring
   if (d.portal) {
     const pt = d.portal;
     ctx.save();
     ctx.translate(pt.x, pt.y);
-    ctx.rotate(state.time * 1.5);
-    ctx.strokeStyle = pt.active ? '#fde047' : 'rgba(148, 163, 184, 0.35)';
-    ctx.lineWidth = pt.active ? 4 : 2;
+
+    // Outer mossy/gold ring
+    ctx.fillStyle = pt.active ? 'rgba(253, 224, 71, 0.18)' : 'rgba(20, 38, 36, 0.45)';
+    ctx.strokeStyle = pt.active ? '#fde047' : meta.islandRim;
+    ctx.lineWidth = pt.active ? 3.5 : 2.5;
     ctx.beginPath();
-    ctx.arc(0, 0, 26, 0, Math.PI * 2);
+    ctx.arc(0, 0, 34, 0, Math.PI * 2);
+    ctx.fill();
     ctx.stroke();
-    if (pt.active) {
-      ctx.fillStyle = 'rgba(253, 224, 71, 0.25)';
+
+    // Inner thin ring
+    ctx.strokeStyle = pt.active ? '#fef08a' : 'rgba(148, 165, 80, 0.45)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.arc(0, 0, 28, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // 3 Resonance socket dots inside the shrine ring
+    const totalBridges = Math.max(1, d.bridges.length);
+    const openBridges = d.bridges.filter(b => b.open).length;
+    for (let s = 0; s < 3; s++) {
+      const ang = -Math.PI / 2 + (s * Math.PI * 2) / 3;
+      const sx = Math.cos(ang) * 18;
+      const sy = Math.sin(ang) * 18;
+      const lit = pt.active || (openBridges / totalBridges) >= (s + 1) / 3;
+      ctx.fillStyle = lit ? '#fde047' : 'rgba(15, 28, 36, 0.78)';
       ctx.beginPath();
-      ctx.arc(0, 0, 22, 0, Math.PI * 2);
+      ctx.arc(sx, sy, 3.6, 0, Math.PI * 2);
       ctx.fill();
     }
+
+    if (pt.active) {
+      ctx.rotate(state.time * 1.5);
+      ctx.strokeStyle = '#fef08a';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([8, 6]);
+      ctx.beginPath();
+      ctx.arc(0, 0, 41, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
     ctx.restore();
-    ctx.fillStyle = pt.active ? '#fef08a' : '#94a3b8';
-    ctx.font = '700 11px sans-serif';
+
+    ctx.fillStyle = pt.active ? '#fef08a' : 'rgba(203, 213, 225, 0.7)';
+    ctx.font = '700 10.5px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(pt.active ? '🌀 ПОРТАЛ ДАЛІ' : '🔒 Портал', pt.x, pt.y - 34);
+    ctx.fillText(pt.active ? '🌀 ПОРТАЛ ДАЛІ' : '🔒 Портал', pt.x, pt.y - 44);
   }
 
   // 5. Monoliths
   d.monoliths.forEach(m => {
-    ctx.fillStyle = m.active ? '#38bdf8' : '#334155';
-    ctx.strokeStyle = m.active ? '#e0f2fe' : '#64748b';
+    const glow = ctx.createRadialGradient(m.x, m.y - 8, 2, m.x, m.y - 8, 28);
+    glow.addColorStop(0, m.active ? 'rgba(56, 189, 248, 0.45)' : 'rgba(250, 234, 120, 0.22)');
+    glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(m.x, m.y - 8, 28, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = m.active ? '#22d3ee' : '#1e3a44';
+    ctx.strokeStyle = m.active ? '#e0f2fe' : meta.islandRim;
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.roundRect(m.x - 14, m.y - 34, 28, 44, 6);
+    ctx.roundRect(m.x - 13, m.y - 32, 26, 42, 7);
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = '#fff';
-    ctx.font = '14px sans-serif';
+    ctx.font = '13px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(m.active ? '✨' : '🎵', m.x, m.y - 8);
+    ctx.fillText(m.active ? '✨' : '🎵', m.x, m.y - 7);
   });
 
   // 6. Resonance Crystals (Level 2)
@@ -389,9 +545,17 @@ export function render(ctx) {
     if (state.tamedSparks.has(sk.id)) return;
     const info = ALL_SPARKS[sk.id];
     const bob = Math.sin(state.time * 4 + sk.id) * 6;
-    ctx.fillStyle = info.color;
+    const glow = ctx.createRadialGradient(sk.x, sk.y + bob, 2, sk.x, sk.y + bob, 22);
+    glow.addColorStop(0, info.color);
+    glow.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = glow;
     ctx.beginPath();
-    ctx.arc(sk.x, sk.y + bob, 11, 0, Math.PI * 2);
+    ctx.arc(sk.x, sk.y + bob, 22, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(sk.x, sk.y + bob, 7, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = '#fff';
     ctx.font = '11px sans-serif';
@@ -404,7 +568,6 @@ export function render(ctx) {
     const boss = d.boss;
     const sp = SPHERES[boss.reqSphere];
 
-    // Shockwaves
     boss.shockwaves.forEach(sw => {
       ctx.strokeStyle = 'rgba(244, 114, 182, 0.78)';
       ctx.lineWidth = 4;
@@ -413,7 +576,6 @@ export function render(ctx) {
       ctx.stroke();
     });
 
-    // Boss Core
     const coreGrad = ctx.createRadialGradient(boss.x, boss.y, 10, boss.x, boss.y, 58);
     coreGrad.addColorStop(0, boss.hitFlash > 0 ? '#ffffff' : '#f472b6');
     coreGrad.addColorStop(1, '#4c1d95');
@@ -422,7 +584,6 @@ export function render(ctx) {
     ctx.arc(boss.x, boss.y, 54 + Math.sin(state.time * 4) * 3, 0, Math.PI * 2);
     ctx.fill();
 
-    // Shield Ring
     if (boss.shieldActive) {
       ctx.strokeStyle = sp.color;
       ctx.lineWidth = 5;
@@ -431,7 +592,6 @@ export function render(ctx) {
       ctx.stroke();
     }
 
-    // Orbiting Note-Spheres
     boss.noteOrbs.forEach(orb => {
       if (!orb.alive) return;
       const ox = boss.x + Math.cos(orb.angle) * 125;
@@ -484,35 +644,55 @@ export function render(ctx) {
     orbitIdx++;
   });
 
-  // 16. Player Character
+  // 16. Player Character (glowing aura + flowing cloak + bright head + golden instrument)
   const p = state.player;
   const race = RACES[state.raceIdx];
   const sp = SPHERES[state.sphereIdx];
 
-  // Active Sphere Aura around Player
-  ctx.strokeStyle = sp.color;
-  ctx.globalAlpha = 0.45;
+  // Luminous pool under player's feet
+  const footGlow = ctx.createRadialGradient(p.x, p.y + 4, 2, p.x, p.y + 4, 34);
+  footGlow.addColorStop(0, 'rgba(186, 230, 253, 0.55)');
+  footGlow.addColorStop(0.55, sp.glow);
+  footGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = footGlow;
+  ctx.beginPath();
+  ctx.arc(p.x, p.y + 4, 34, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Flowing cloak silhouette
+  const cloakGrad = ctx.createLinearGradient(p.x, p.y - 6, p.x, p.y + 16);
+  cloakGrad.addColorStop(0, race.body);
+  cloakGrad.addColorStop(1, race.cloak);
+  ctx.fillStyle = cloakGrad;
+  ctx.beginPath();
+  ctx.moveTo(p.x, p.y - 8);
+  ctx.quadraticCurveTo(p.x + 15, p.y + 6, p.x + 12, p.y + 15);
+  ctx.quadraticCurveTo(p.x, p.y + 19, p.x - 12, p.y + 15);
+  ctx.quadraticCurveTo(p.x - 15, p.y + 6, p.x, p.y - 8);
+  ctx.closePath();
+  ctx.fill();
+
+  // Bright luminous head
+  ctx.fillStyle = '#e0f2fe';
+  ctx.beginPath();
+  ctx.arc(p.x, p.y - 7, 8.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Stylized Golden Ether Guitar beside character
+  ctx.save();
+  ctx.translate(p.x + 9, p.y + 1);
+  ctx.rotate(-0.55);
+  ctx.fillStyle = '#fde047';
+  ctx.beginPath();
+  ctx.ellipse(0, 3, 4.5, 6, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#fef9c3';
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.arc(p.x, p.y, 22, 0, Math.PI * 2);
+  ctx.moveTo(0, -1);
+  ctx.lineTo(0, -10);
   ctx.stroke();
-  ctx.globalAlpha = 1;
-
-  // Cloak & Body
-  ctx.fillStyle = race.cloak;
-  ctx.beginPath();
-  ctx.arc(p.x, p.y + 3, 14, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.fillStyle = race.body;
-  ctx.beginPath();
-  ctx.arc(p.x, p.y - 4, 10, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Ether Guitar icon beside character
-  ctx.font = '14px sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText('🎸', p.x + 12, p.y + 4);
+  ctx.restore();
 
   ctx.restore();
 

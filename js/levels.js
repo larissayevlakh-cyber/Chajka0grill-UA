@@ -6,13 +6,13 @@ export const LEVELS_META = [
     id: 0,
     title: 'Рівень 1: Архіпелаг Світанку',
     subtitle: 'Пробуди 3 Моноліти акордом і приручи Іскор',
-    skyTop: '#081229',
-    skyBot: '#162b56',
-    aurora1: 'rgba(56, 189, 248, 0.16)',
-    aurora2: 'rgba(52, 211, 153, 0.14)',
-    islandTop: '#164e63',
-    islandRim: '#22d3ee',
-    rockColor: '#0f172a'
+    skyTop: '#071d26',
+    skyBot: '#0f3139',
+    aurora1: 'rgba(56, 189, 248, 0.12)',
+    aurora2: 'rgba(148, 165, 80, 0.10)',
+    islandTop: '#1e4841',
+    islandRim: '#94a550',
+    rockColor: '#102b2a'
   },
   {
     id: 1,
@@ -266,15 +266,16 @@ export function buildLevel(idx) {
     state.player.y = 0;
   }
 
-  // Generate decorative grass tufts, glowing flowers & crystals on islands
+  // Generate decorative diamonds, stylized trees, grass strokes, hollow squares & crystal shards
+  const decorKinds = ['diamond', 'tree', 'grass', 'square', 'shard', 'grass'];
   data.islands.forEach((isl, iIdx) => {
-    for (let k = 0; k < 18; k++) {
-      const ang = (k / 18) * Math.PI * 2 + iIdx;
-      const dist = 0.25 + ((k * 37) % 62) / 100;
+    for (let k = 0; k < 26; k++) {
+      const ang = (k / 26) * Math.PI * 2 + iIdx * 0.7;
+      const dist = 0.28 + ((k * 43) % 62) / 100;
       data.decor.push({
         x: isl.x + Math.cos(ang) * isl.rx * dist,
         y: isl.y + Math.sin(ang) * isl.ry * dist,
-        kind: k % 3 === 0 ? 'crystal' : (k % 2 === 0 ? 'flower' : 'grass'),
+        kind: decorKinds[k % decorKinds.length],
         phase: k * 0.7
       });
     }
@@ -282,9 +283,9 @@ export function buildLevel(idx) {
 
   state.levelData = data;
   updateBossUI();
-  if (idx === 0) showToast('Підійди до Моноліту і натисни 🎸 АКОРД!');
-  if (idx === 1) showToast('Вдар по Кристалах або повтори мелодію Тотемів!');
-  if (idx === 2) showToast('Задзвони в усі 3 Хроно-Дзвони за 13 секунд!');
-  if (idx === 3) showToast('Перемикай Сферу знизу зліва для Алтарів та крути Призми!');
-  if (idx === 4) showToast('БОС! Перемикай Сферу під колір Нот-Сфер і розбий їх акордом!');
+  if (idx === 0) showToast(`${meta.title} — Підійди до Моноліту і натисни 🎸 АКОРД!`);
+  if (idx === 1) showToast(`${meta.title} — Вдар по Кристалах або повтори мелодію Тотемів!`);
+  if (idx === 2) showToast(`${meta.title} — Задзвони в усі 3 Хроно-Дзвони за 13 секунд!`);
+  if (idx === 3) showToast(`${meta.title} — Перемикай Сферу для Алтарів та крути Призми!`);
+  if (idx === 4) showToast(`${meta.title} — БОС! Перемикай Сферу під колір Нот-Сфер!`);
 }

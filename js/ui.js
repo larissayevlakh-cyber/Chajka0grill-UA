@@ -12,10 +12,8 @@ export function showToast(msg) {
   toastTimeout = setTimeout(() => el.classList.remove('show'), 3600);
 }
 
-export function updateLevelBanner(idx, totalLevels, meta) {
+export function updateLevelBanner(idx, totalLevels) {
   document.getElementById('btn-levels').textContent = `🗺️ Рівень ${idx + 1}/${totalLevels}`;
-  document.getElementById('lvl-name').textContent = meta.title;
-  document.getElementById('loc-sub').textContent = meta.subtitle;
 }
 
 export function updateBossUI() {
@@ -52,40 +50,34 @@ export function cycleSphere() {
 }
 
 export function updateHeartsUI() {
-  const full = '❤️'.repeat(Math.max(0, state.hp));
-  const empty = '🖤'.repeat(Math.max(0, state.maxHp - state.hp));
-  document.getElementById('hearts-display').textContent = full + empty;
+  const onCount = Math.max(0, state.hp);
+  const offCount = Math.max(0, state.maxHp - state.hp);
+  const onHtml = '<span>🌸</span>'.repeat(onCount);
+  const offHtml = '<span class="heart-off">🌸</span>'.repeat(offCount);
+  document.getElementById('hearts-display').innerHTML = onHtml + offHtml;
 }
 
 export function updateSparksCountUI() {
-  document.getElementById('btn-sparks').textContent = `✨ Іскри (${state.tamedSparks.size}/${ALL_SPARKS.length})`;
+  document.getElementById('btn-sparks').textContent = `✨ Супутники (${state.tamedSparks.size}/${ALL_SPARKS.length})`;
 }
 
 export function initUI({ levelsMeta, onStartGame, onSelectLevel, onTriggerChord, onTriggerDash, onTriggerShootingStar }) {
-  document.getElementById('btn-sphere').addEventListener('pointerdown', (e) => {
-    e.preventDefault();
-    cycleSphere();
-  });
+  const startModal = document.getElementById('start-modal');
+  const levelsModal = document.getElementById('levels-modal');
+  const sparksModal = document.getElementById('sparks-modal');
+  const fretboard = document.getElementById('fretboard');
+  const audioBtn = document.getElementById('btn-audio');
 
-  // Race selection
-  document.querySelectorAll('.race-card').forEach(card => {
-    card.addEventListener('click', () => {
-      document.querySelectorAll('.race-card').forEach(c => c.classList.remove('selected'));
-      card.classList.add('selected');
-      state.raceIdx = Number(card.dataset.race);
-    });
-  });
-
-  document.getElementById('btn-start-game').addEventListener('click', () => {
+  function startGame() {
+    if (state.started) return;
     initAudio();
-    document.getElementById('start-modal').classList.add('hidden');
+    startModal.classList.add('hidden');
     state.started = true;
     onStartGame();
     playFanfare();
-  });
+  }
 
-  // Level Selector Modal
-  document.getElementById('btn-levels').addEventListener('click', () => {
+  function openLevelsModal() {
     const list = document.getElementById('levels-list');
     list.innerHTML = '';
     levelsMeta.forEach((lvl, i) => {
@@ -99,21 +91,18 @@ export function initUI({ levelsMeta, onStartGame, onSelectLevel, onTriggerChord,
         <span class="badge ${lvl.isBoss ? 'boss' : ''}">${lvl.isBoss ? '🔮 БОС' : (i === state.levelIdx ? 'Тут' : 'Перейти')}</span>
       `;
       item.addEventListener('click', () => {
-        document.getElementById('levels-modal').classList.add('hidden');
+        levelsModal.classList.add('hidden');
         state.hp = state.maxHp;
         updateHeartsUI();
         onSelectLevel(i);
       });
       list.appendChild(item);
     });
-    document.getElementById('levels-modal').classList.remove('hidden');
-  });
-  document.getElementById('btn-close-levels').addEventListener('click', () => {
-    document.getElementById('levels-modal').classList.add('hidden');
-  });
+    sparksModal.classList.add('hidden');
+    levelsModal.classList.remove('hidden');
+  }
 
-  // Sparks Modal
-  document.getElementById('btn-sparks').addEventListener('click', () => {
+  function openSparksModal() {
     const list = document.getElementById('sparks-list');
     list.innerHTML = '';
     ALL_SPARKS.forEach(sp => {
@@ -129,19 +118,58 @@ export function initUI({ levelsMeta, onStartGame, onSelectLevel, onTriggerChord,
       `;
       list.appendChild(item);
     });
-    document.getElementById('sparks-modal').classList.remove('hidden');
+    levelsModal.classList.add('hidden');
+    sparksModal.classList.remove('hidden');
+  }
+
+  function toggleAudio() {
+    const next = !isSoundEnabled();
+    setSoundEnabled(next);
+    audioBtn.textContent = next ? '🔊' : '🔇';
+    if (next) initAudio();
+  }
+
+  function toggleFretboard() {
+    fretboard.classList.toggle('open');
+    document.getElementById('btn-bard').classList.toggle('active', fretboard.classList.contains('open'));
+  }
+
+  document.getElementById('btn-sphere').addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    cycleSphere();
   });
+
+  // Race selection
+  document.querySelectorAll('.race-card').forEach(card => {
+    card.addEventListener('click', () => {
+      document.querySelectorAll('.race-card').forEach(c => c.classList.remove('selected'));
+      card.classList.add('selected');
+      state.raceIdx = Number(card.dataset.race);
+    });
+  });
+
+  document.getElementById('btn-start-game').addEventListener('click', startGame);
+
+  // Level Selector Modal
+  document.getElementById('btn-levels').addEventListener('click', openLevelsModal);
+  document.getElementById('btn-close-levels').addEventListener('click', () => {
+    levelsModal.classList.add('hidden');
+  });
+  levelsModal.addEventListener('click', (e) => {
+    if (e.target === levelsModal) levelsModal.classList.add('hidden');
+  });
+
+  // Sparks Modal
+  document.getElementById('btn-sparks').addEventListener('click', openSparksModal);
   document.getElementById('btn-close-sparks').addEventListener('click', () => {
-    document.getElementById('sparks-modal').classList.add('hidden');
+    sparksModal.classList.add('hidden');
+  });
+  sparksModal.addEventListener('click', (e) => {
+    if (e.target === sparksModal) sparksModal.classList.add('hidden');
   });
 
   // Audio toggle
-  document.getElementById('btn-audio').addEventListener('click', (e) => {
-    const next = !isSoundEnabled();
-    setSoundEnabled(next);
-    e.currentTarget.textContent = next ? '🔊' : '🔇';
-    if (next) initAudio();
-  });
+  audioBtn.addEventListener('click', toggleAudio);
 
   // Bard Fretboard setup
   const fretKeysEl = document.getElementById('fret-keys');
@@ -165,13 +193,9 @@ export function initUI({ levelsMeta, onStartGame, onSelectLevel, onTriggerChord,
     fretKeysEl.appendChild(k);
   });
 
-  document.getElementById('btn-bard').addEventListener('click', (e) => {
-    const fb = document.getElementById('fretboard');
-    fb.classList.toggle('open');
-    e.currentTarget.classList.toggle('active', fb.classList.contains('open'));
-  });
+  document.getElementById('btn-bard').addEventListener('click', toggleFretboard);
   document.getElementById('btn-close-fret').addEventListener('click', () => {
-    document.getElementById('fretboard').classList.remove('open');
+    fretboard.classList.remove('open');
     document.getElementById('btn-bard').classList.remove('active');
   });
 
@@ -240,6 +264,17 @@ export function initUI({ levelsMeta, onStartGame, onSelectLevel, onTriggerChord,
   dpadEl.addEventListener('pointerup', endDpad);
   dpadEl.addEventListener('pointercancel', endDpad);
 
+  // PC Mouse quick-actions directly on the canvas (LMB = Chord, RMB = Dash)
+  const canvasEl = document.getElementById('game');
+  canvasEl.addEventListener('pointerdown', (e) => {
+    if (!state.started || e.pointerType !== 'mouse') return;
+    if (e.button === 0) onTriggerChord();
+  });
+  canvasEl.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    if (state.started) onTriggerDash();
+  });
+
   // Unlock Web Audio reliably on iOS/Android first touch end as well
   window.addEventListener('touchend', initAudio, { passive: true });
   window.addEventListener('blur', () => {
@@ -247,8 +282,21 @@ export function initUI({ levelsMeta, onStartGame, onSelectLevel, onTriggerChord,
     setDpadDirections(false, false, false, false);
   });
 
+  // PC Keyboard controls
   window.addEventListener('keydown', (e) => {
     const k = e.key.toLowerCase();
+    if (!state.started && (e.key === 'Enter' || e.code === 'Space')) {
+      e.preventDefault();
+      startGame();
+      return;
+    }
+    if (e.key === 'Escape') {
+      levelsModal.classList.add('hidden');
+      sparksModal.classList.add('hidden');
+      fretboard.classList.remove('open');
+      document.getElementById('btn-bard').classList.remove('active');
+      return;
+    }
     if (k === 'w' || e.key === 'ArrowUp') input.up = true;
     if (k === 's' || e.key === 'ArrowDown') input.down = true;
     if (k === 'a' || e.key === 'ArrowLeft') input.left = true;
@@ -256,9 +304,18 @@ export function initUI({ levelsMeta, onStartGame, onSelectLevel, onTriggerChord,
     if (e.code === 'Space') { e.preventDefault(); onTriggerChord(); }
     if (k === 'shift') onTriggerDash();
     if (k === 'q' || k === 'e') cycleSphere();
+    if (k === 'b' || k === 'g') toggleFretboard();
+    if (k === 'm') toggleAudio();
+    if (k === 'l') {
+      if (levelsModal.classList.contains('hidden')) openLevelsModal();
+      else levelsModal.classList.add('hidden');
+    }
+    if (k === 'k') {
+      if (sparksModal.classList.contains('hidden')) openSparksModal();
+      else sparksModal.classList.add('hidden');
+    }
     if (k >= '1' && k <= '8') {
-      const fb = document.getElementById('fretboard');
-      if (fb.classList.contains('open')) {
+      if (fretboard.classList.contains('open')) {
         const keyBtn = document.querySelectorAll('#fret-keys .fret-key')[Number(k) - 1];
         if (keyBtn) keyBtn.click();
       }
