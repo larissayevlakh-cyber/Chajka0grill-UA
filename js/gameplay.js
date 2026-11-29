@@ -35,6 +35,21 @@ export function triggerDash() {
   initAudio();
   const p = state.player;
   if (p.dashCooldown > 0) return;
+
+  let dx = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+  let dy = (input.down ? 1 : 0) - (input.up ? 1 : 0);
+  const len = Math.hypot(dx, dy);
+  if (len > 0) {
+    p.dashDirX = dx / len;
+    p.dashDirY = dy / len;
+  } else {
+    const ang = input.pointerActive
+      ? Math.atan2(input.pointerY - viewport.height / 2, input.pointerX - viewport.width / 2)
+      : p.facingAngle;
+    p.dashDirX = Math.cos(ang);
+    p.dashDirY = Math.sin(ang);
+  }
+
   p.dashTimer = 0.22;
   p.dashCooldown = 1.05;
   playTone(620, 0.18, 'sine', 0.09);
@@ -356,8 +371,40 @@ export function update(dt) {
 
   let mx = (input.right ? 1 : 0) - (input.left ? 1 : 0);
   let my = (input.down ? 1 : 0) - (input.up ? 1 : 0);
-  const len = Math.hypot(mx, my);
-  if (len > 0) { mx /= len; my /= len; }
+  let len = Math.hypot(mx, my);
+
+  // Hold LMB on PC to smoothly walk toward the cursor
+  if (len === 0 && input.pointerDown && (performance.now() - input.pointerDownAt) > 160) {
+    const pdx = input.pointerX - viewport.width / 2;
+    const pdy = input.pointerY - viewport.height / 2;
+    const pdist = Math.hypot(pdx, pdy);
+    if (pdist > 24) {
+      mx = pdx / pdist;
+      my = pdy / pdist;
+      len = 1;
+    }
+  } else if (len > 0) {
+    mx /= len;
+    my /= len;
+  }
+
+  // Smoothly face mouse cursor on PC, or movement direction on mobile/keyboard-only
+  if (input.pointerActive) {
+    p.targetFacingAngle = Math.atan2(input.pointerY - viewport.height / 2, input.pointerX - viewport.width / 2);
+  } else if (len > 0) {
+    p.targetFacingAngle = Math.atan2(my, mx);
+  }
+  const angleDiff = Math.atan2(
+    Math.sin(p.targetFacingAngle - p.facingAngle),
+    Math.cos(p.targetFacingAngle - p.facingAngle)
+  );
+  p.facingAngle += angleDiff * Math.min(1, dt * 16);
+
+  // If dashing from a standstill, dash in the facing direction
+  if (len === 0 && p.dashTimer > 0) {
+    mx = p.dashDirX;
+    my = p.dashDirY;
+  }
 
   const mult = (p.dashTimer > 0 ? 2.5 : 1) * (p.speedBoost > 0 ? 1.38 : 1);
   const spd = race.speed * mult;

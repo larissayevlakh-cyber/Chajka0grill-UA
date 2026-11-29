@@ -7,7 +7,12 @@ export const input = {
   up: false,
   down: false,
   left: false,
-  right: false
+  right: false,
+  pointerActive: false,
+  pointerDown: false,
+  pointerDownAt: 0,
+  pointerX: 0,
+  pointerY: 0
 };
 
 export const state = {
@@ -23,6 +28,10 @@ export const state = {
     y: 0,
     vx: 0,
     vy: 0,
+    facingAngle: Math.PI / 2,
+    targetFacingAngle: Math.PI / 2,
+    dashDirX: 0,
+    dashDirY: 1,
     dashTimer: 0,
     dashCooldown: 0,
     invuln: 0,

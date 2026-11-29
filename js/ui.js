@@ -264,11 +264,29 @@ export function initUI({ levelsMeta, onStartGame, onSelectLevel, onTriggerChord,
   dpadEl.addEventListener('pointerup', endDpad);
   dpadEl.addEventListener('pointercancel', endDpad);
 
-  // PC Mouse quick-actions directly on the canvas (LMB = Chord, RMB = Dash)
+  // PC Mouse aiming + quick-actions directly on the canvas (LMB click = Chord, LMB hold = Walk toward cursor, RMB = Dash)
   const canvasEl = document.getElementById('game');
+  canvasEl.addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse') return;
+    input.pointerActive = true;
+    input.pointerX = e.clientX;
+    input.pointerY = e.clientY;
+  });
   canvasEl.addEventListener('pointerdown', (e) => {
     if (!state.started || e.pointerType !== 'mouse') return;
-    if (e.button === 0) onTriggerChord();
+    input.pointerActive = true;
+    input.pointerX = e.clientX;
+    input.pointerY = e.clientY;
+    if (e.button === 0) {
+      input.pointerDown = true;
+      input.pointerDownAt = performance.now();
+      onTriggerChord();
+    }
+  });
+  window.addEventListener('pointerup', (e) => {
+    if (e.pointerType === 'mouse' && e.button === 0) {
+      input.pointerDown = false;
+    }
   });
   canvasEl.addEventListener('contextmenu', (e) => {
     e.preventDefault();
@@ -279,6 +297,7 @@ export function initUI({ levelsMeta, onStartGame, onSelectLevel, onTriggerChord,
   window.addEventListener('touchend', initAudio, { passive: true });
   window.addEventListener('blur', () => {
     dpadPointerId = null;
+    input.pointerDown = false;
     setDpadDirections(false, false, false, false);
   });
 

@@ -644,10 +644,15 @@ export function render(ctx) {
     orbitIdx++;
   });
 
-  // 16. Player Character (glowing aura + flowing cloak + bright head + golden instrument)
+  // 16. Player Character (glowing aura + directional aim arc + trailing cloak + face/eyes + golden instrument)
   const p = state.player;
   const race = RACES[state.raceIdx];
   const sp = SPHERES[state.sphereIdx];
+  const ang = p.facingAngle;
+  const fx = Math.cos(ang);
+  const fy = Math.sin(ang);
+  const pxSide = -fy;
+  const pySide = fx;
 
   // Luminous pool under player's feet
   const footGlow = ctx.createRadialGradient(p.x, p.y + 4, 2, p.x, p.y + 4, 34);
@@ -659,32 +664,72 @@ export function render(ctx) {
   ctx.arc(p.x, p.y + 4, 34, 0, Math.PI * 2);
   ctx.fill();
 
-  // Flowing cloak silhouette
-  const cloakGrad = ctx.createLinearGradient(p.x, p.y - 6, p.x, p.y + 16);
+  // Subtle directional sight arc & pointer chevron in facing direction
+  ctx.save();
+  ctx.strokeStyle = sp.color;
+  ctx.globalAlpha = 0.65;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(p.x, p.y, 24, ang - 0.42, ang + 0.42);
+  ctx.stroke();
+
+  const tipX = p.x + fx * 29;
+  const tipY = p.y + fy * 29;
+  ctx.fillStyle = '#e0f2fe';
+  ctx.globalAlpha = 0.85;
+  ctx.beginPath();
+  ctx.moveTo(tipX, tipY);
+  ctx.lineTo(p.x + fx * 24 + pxSide * 3.5, p.y + fy * 24 + pySide * 3.5);
+  ctx.lineTo(p.x + fx * 24 - pxSide * 3.5, p.y + fy * 24 - pySide * 3.5);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+
+  // Flowing cloak silhouette trailing opposite facingAngle
+  const tailX = p.x - fx * 5;
+  const tailY = p.y + 6 - fy * 4;
+  const cloakGrad = ctx.createLinearGradient(p.x, p.y - 6, tailX, tailY + 12);
   cloakGrad.addColorStop(0, race.body);
   cloakGrad.addColorStop(1, race.cloak);
   ctx.fillStyle = cloakGrad;
   ctx.beginPath();
-  ctx.moveTo(p.x, p.y - 8);
-  ctx.quadraticCurveTo(p.x + 15, p.y + 6, p.x + 12, p.y + 15);
-  ctx.quadraticCurveTo(p.x, p.y + 19, p.x - 12, p.y + 15);
-  ctx.quadraticCurveTo(p.x - 15, p.y + 6, p.x, p.y - 8);
+  ctx.moveTo(p.x + fx * 2, p.y - 7 + fy * 1.5);
+  ctx.quadraticCurveTo(p.x + pxSide * 14, p.y + 5, tailX + pxSide * 10, tailY + 10);
+  ctx.quadraticCurveTo(tailX, tailY + 13, tailX - pxSide * 10, tailY + 10);
+  ctx.quadraticCurveTo(p.x - pxSide * 14, p.y + 5, p.x + fx * 2, p.y - 7 + fy * 1.5);
   ctx.closePath();
   ctx.fill();
 
-  // Bright luminous head
+  // Bright luminous head shifted subtly toward gaze
+  const headX = p.x + fx * 2.2;
+  const headY = p.y - 7 + fy * 1.8;
   ctx.fillStyle = '#e0f2fe';
   ctx.beginPath();
-  ctx.arc(p.x, p.y - 7, 8.5, 0, Math.PI * 2);
+  ctx.arc(headX, headY, 8.5, 0, Math.PI * 2);
   ctx.fill();
 
-  // Stylized Golden Ether Guitar beside character
+  // Cute directional eyes (hidden smoothly when looking straight up/away)
+  if (fy > -0.68) {
+    const eyeAlpha = Math.min(1, (fy + 0.68) * 2.2);
+    ctx.save();
+    ctx.fillStyle = '#0f172a';
+    ctx.globalAlpha = eyeAlpha;
+    const eyeCenterX = headX + fx * 4.2;
+    const eyeCenterY = headY + fy * 3.2;
+    ctx.beginPath();
+    ctx.arc(eyeCenterX + pxSide * 2.6, eyeCenterY + pySide * 2.0, 1.35, 0, Math.PI * 2);
+    ctx.arc(eyeCenterX - pxSide * 2.6, eyeCenterY - pySide * 2.0, 1.35, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Stylized Golden Ether Guitar oriented with character facing
   ctx.save();
-  ctx.translate(p.x + 9, p.y + 1);
-  ctx.rotate(-0.55);
+  ctx.translate(p.x + Math.cos(ang + 0.95) * 10.5, p.y - 1 + Math.sin(ang + 0.95) * 8.5);
+  ctx.rotate(ang - Math.PI / 2);
   ctx.fillStyle = '#fde047';
   ctx.beginPath();
-  ctx.ellipse(0, 3, 4.5, 6, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, 3, 4.2, 5.6, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.strokeStyle = '#fef9c3';
   ctx.lineWidth = 2;
