@@ -30,7 +30,16 @@
         </div>
 
         <div class="top-right">
-          <button class="hud-btn audio-btn" id="btn-audio" title="Звук (M)">🔊</button>
+          <div class="top-right-row">
+            <div class="gems-pill" id="gems-pill" title="Зібрані ромбики (валюта)">
+              <svg class="gem-icon" viewBox="0 0 28 28" aria-hidden="true">
+                <circle cx="14" cy="14" r="12.5" fill="rgba(130, 146, 68, 0.52)" stroke="rgba(163, 174, 86, 0.65)" stroke-width="1.2" />
+                <polygon points="14,5 20.5,14 14,23 7.5,14" fill="#fef08a" />
+              </svg>
+              <span id="diamonds-count">0</span>
+            </div>
+            <button class="hud-btn audio-btn" id="btn-audio" title="Звук (M)">🔊</button>
+          </div>
           <!-- Radar is rendered directly below on canvas -->
         </div>
       </div>

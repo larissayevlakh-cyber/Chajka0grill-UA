@@ -22,6 +22,8 @@ export const state = {
   sphereIdx: 0,
   hp: 5,
   maxHp: 5,
+  diamonds: 0,
+  collectedGems: new Set(),
   tamedSparks: new Set(),
   player: {
     x: 0,

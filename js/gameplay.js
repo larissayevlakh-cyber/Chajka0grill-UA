@@ -1,7 +1,7 @@
 import { SPHERES, RACES, ALL_SPARKS } from './config.js';
 import { state, input, viewport } from './state.js';
-import { initAudio, playTone, playChordSound, playFanfare, playPurr } from './audio.js';
-import { showToast, updateHeartsUI, updateBossUI, updateSparksCountUI } from './ui.js';
+import { initAudio, playTone, playChordSound, playFanfare, playPurr, playDiamondPickup } from './audio.js';
+import { showToast, updateHeartsUI, updateBossUI, updateSparksCountUI, updateDiamondsUI } from './ui.js';
 import { LEVELS_META, buildLevel, spawnBossNoteOrbs } from './levels.js';
 
 export function spawnParticles(x, y, color, count = 14) {
@@ -452,6 +452,20 @@ export function update(dt) {
 
   if (isPointWalkable(nx, p.y)) p.x = nx;
   if (isPointWalkable(p.x, ny)) p.y = ny;
+
+  // Collect diamond currency gems on touch
+  if (d.gems) {
+    d.gems.forEach(gem => {
+      if (!gem.collected && Math.hypot(p.x - gem.x, p.y - gem.y) < 30) {
+        gem.collected = true;
+        state.collectedGems.add(gem.uid);
+        state.diamonds += 1;
+        updateDiamondsUI();
+        playDiamondPickup();
+        spawnParticles(gem.x, gem.y, '#fef08a', 14);
+      }
+    });
+  }
 
   if (len > 0) {
     p.stepTimer -= dt;

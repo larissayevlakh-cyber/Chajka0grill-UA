@@ -345,8 +345,44 @@ export function render(ctx) {
   // 2. 3D Floating Islands
   d.islands.forEach(isl => drawIsland3D(ctx, isl, meta));
 
-  // 3. Decorative diamonds, trees, grass, squares, shards
+  // 3. Decorative trees, grass, squares, shards
   d.decor.forEach(dec => drawDecor(ctx, dec));
+
+  // 3b. Collectible Currency Diamonds (olive circle aura + bright golden diamond)
+  if (d.gems) {
+    d.gems.forEach(gem => {
+      if (gem.collected) return;
+      const bob = Math.sin(state.time * 2.8 + gem.phase) * 2.5;
+      const pulse = 0.88 + 0.12 * Math.sin(state.time * 3.4 + gem.phase);
+      const gx = gem.x;
+      const gy = gem.y + bob;
+
+      // Soft outer glow
+      const glow = ctx.createRadialGradient(gx, gy, 4, gx, gy, 24);
+      glow.addColorStop(0, `rgba(163, 174, 86, ${0.32 * pulse})`);
+      glow.addColorStop(1, 'rgba(163, 174, 86, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(gx, gy, 24, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Solid olive circular badge background matching reference
+      ctx.fillStyle = 'rgba(116, 130, 58, 0.72)';
+      ctx.beginPath();
+      ctx.arc(gx, gy, 15, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Bright yellow-gold diamond inside
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath();
+      ctx.moveTo(gx, gy - 8);
+      ctx.lineTo(gx + 5.6, gy);
+      ctx.lineTo(gx, gy + 8);
+      ctx.lineTo(gx - 5.6, gy);
+      ctx.closePath();
+      ctx.fill();
+    });
+  }
 
   // 4. Shrine / Star Portal Ring
   if (d.portal) {

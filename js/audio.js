@@ -71,3 +71,8 @@ export function playPurr() {
   playTone(138.59, 0.45, 'sine', 0.10, 0.18);
   playTone(164.81, 0.5, 'sine', 0.09, 0.36);
 }
+
+export function playDiamondPickup() {
+  playTone(880, 0.18, 'sine', 0.11, 0);
+  playTone(1318.51, 0.24, 'triangle', 0.10, 0.055);
+}

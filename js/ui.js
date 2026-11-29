@@ -61,6 +61,19 @@ export function updateSparksCountUI() {
   document.getElementById('btn-sparks').textContent = `✨ Супутники (${state.tamedSparks.size}/${ALL_SPARKS.length})`;
 }
 
+let gemPopTimer = null;
+export function updateDiamondsUI() {
+  const countEl = document.getElementById('diamonds-count');
+  const pill = document.getElementById('gems-pill');
+  if (!countEl || !pill) return;
+  countEl.textContent = String(state.diamonds);
+  pill.classList.remove('pop');
+  void pill.offsetWidth;
+  pill.classList.add('pop');
+  clearTimeout(gemPopTimer);
+  gemPopTimer = setTimeout(() => pill.classList.remove('pop'), 180);
+}
+
 export function initUI({ levelsMeta, onStartGame, onSelectLevel, onTriggerChord, onTriggerDash, onTriggerShootingStar }) {
   const startModal = document.getElementById('start-modal');
   const levelsModal = document.getElementById('levels-modal');

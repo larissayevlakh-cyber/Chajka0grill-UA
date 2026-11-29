@@ -96,6 +96,7 @@ export function buildLevel(idx) {
     shadows: [],
     cats: [],
     sparks: [],
+    gems: [],
     portal: { x: 0, y: 0, active: false },
     boss: null,
     decor: []
@@ -266,11 +267,29 @@ export function buildLevel(idx) {
     state.player.y = 0;
   }
 
-  // Generate decorative diamonds, stylized trees, grass strokes, hollow squares & crystal shards
-  const decorKinds = ['diamond', 'tree', 'grass', 'square', 'shard', 'grass'];
+  // Spawn collectible currency diamonds on each island
   data.islands.forEach((isl, iIdx) => {
-    for (let k = 0; k < 26; k++) {
-      const ang = (k / 26) * Math.PI * 2 + iIdx * 0.7;
+    const gemCount = 5;
+    for (let g = 0; g < gemCount; g++) {
+      const uid = `${idx}:${iIdx}:${g}`;
+      if (state.collectedGems.has(uid)) continue;
+      const ang = (g / gemCount) * Math.PI * 2 + iIdx * 1.1 + 0.4;
+      const dist = 0.34 + ((g * 29) % 36) / 100;
+      data.gems.push({
+        uid,
+        x: isl.x + Math.cos(ang) * isl.rx * dist,
+        y: isl.y + Math.sin(ang) * isl.ry * dist,
+        collected: false,
+        phase: g * 1.2 + iIdx
+      });
+    }
+  });
+
+  // Generate decorative stylized trees, grass strokes, hollow squares & crystal shards
+  const decorKinds = ['tree', 'grass', 'square', 'shard', 'grass'];
+  data.islands.forEach((isl, iIdx) => {
+    for (let k = 0; k < 24; k++) {
+      const ang = (k / 24) * Math.PI * 2 + iIdx * 0.7;
       const dist = 0.28 + ((k * 43) % 62) / 100;
       data.decor.push({
         x: isl.x + Math.cos(ang) * isl.rx * dist,
