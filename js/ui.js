@@ -269,7 +269,7 @@ export function initUI({ levelsMeta, onStartGame, onSelectLevel, onTriggerChord,
 
   // PC Mouse aiming + quick-actions directly on the canvas (LMB click = Chord, LMB hold = Walk toward cursor, RMB = Dash)
   const canvasEl = document.getElementById('game');
-  canvasEl.addEventListener('pointermove', (e) => {
+  window.addEventListener('pointermove', (e) => {
     if (e.pointerType !== 'mouse') return;
     input.pointerActive = true;
     input.pointerX = e.clientX;
@@ -277,6 +277,7 @@ export function initUI({ levelsMeta, onStartGame, onSelectLevel, onTriggerChord,
   });
   canvasEl.addEventListener('pointerdown', (e) => {
     if (!state.started || e.pointerType !== 'mouse') return;
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     input.pointerActive = true;
     input.pointerX = e.clientX;
     input.pointerY = e.clientY;
@@ -304,9 +305,10 @@ export function initUI({ levelsMeta, onStartGame, onSelectLevel, onTriggerChord,
     setDpadDirections(false, false, false, false);
   });
 
-  // PC Keyboard controls (using e.code so WASD and hotkeys work in any language layout)
+  // PC Keyboard controls (supports both physical e.code and explicit EN/UA keys: W/Ц, S/І, A/Ф, D/В)
   window.addEventListener('keydown', (e) => {
     const code = e.code;
+    const k = e.key ? e.key.toLowerCase() : '';
     if (!state.started && (code === 'Enter' || code === 'Space')) {
       e.preventDefault();
       startGame();
@@ -319,25 +321,25 @@ export function initUI({ levelsMeta, onStartGame, onSelectLevel, onTriggerChord,
       document.getElementById('btn-bard').classList.remove('active');
       return;
     }
-    if (code === 'KeyW' || code === 'ArrowUp') input.up = true;
-    if (code === 'KeyS' || code === 'ArrowDown') input.down = true;
-    if (code === 'KeyA' || code === 'ArrowLeft') input.left = true;
-    if (code === 'KeyD' || code === 'ArrowRight') input.right = true;
+    if (code === 'KeyW' || code === 'ArrowUp' || k === 'w' || k === 'ц') input.up = true;
+    if (code === 'KeyS' || code === 'ArrowDown' || k === 's' || k === 'і') input.down = true;
+    if (code === 'KeyA' || code === 'ArrowLeft' || k === 'a' || k === 'ф') input.left = true;
+    if (code === 'KeyD' || code === 'ArrowRight' || k === 'd' || k === 'в') input.right = true;
     if (code === 'Space') { e.preventDefault(); onTriggerChord(); }
-    if (code === 'ShiftLeft' || code === 'ShiftRight') onTriggerDash();
-    if (code === 'KeyQ' || code === 'KeyE') cycleSphere();
-    if (code === 'KeyB' || code === 'KeyG') toggleFretboard();
-    if (code === 'KeyM') toggleAudio();
-    if (code === 'KeyL') {
+    if (code === 'ShiftLeft' || code === 'ShiftRight' || e.key === 'Shift') onTriggerDash();
+    if (code === 'KeyQ' || code === 'KeyE' || k === 'q' || k === 'e' || k === 'й' || k === 'у') cycleSphere();
+    if (code === 'KeyB' || code === 'KeyG' || k === 'b' || k === 'g' || k === 'и' || k === 'п') toggleFretboard();
+    if (code === 'KeyM' || k === 'm' || k === 'ь') toggleAudio();
+    if (code === 'KeyL' || k === 'l' || k === 'д') {
       if (levelsModal.classList.contains('hidden')) openLevelsModal();
       else levelsModal.classList.add('hidden');
     }
-    if (code === 'KeyK') {
+    if (code === 'KeyK' || k === 'k' || k === 'л') {
       if (sparksModal.classList.contains('hidden')) openSparksModal();
       else sparksModal.classList.add('hidden');
     }
-    if (code.startsWith('Digit')) {
-      const num = Number(code.slice(5));
+    if (code.startsWith('Digit') || (k >= '1' && k <= '8')) {
+      const num = code.startsWith('Digit') ? Number(code.slice(5)) : Number(k);
       if (num >= 1 && num <= 8 && fretboard.classList.contains('open')) {
         const keyBtn = document.querySelectorAll('#fret-keys .fret-key')[num - 1];
         if (keyBtn) keyBtn.click();
@@ -346,10 +348,11 @@ export function initUI({ levelsMeta, onStartGame, onSelectLevel, onTriggerChord,
   });
   window.addEventListener('keyup', (e) => {
     const code = e.code;
-    if (code === 'KeyW' || code === 'ArrowUp') input.up = false;
-    if (code === 'KeyS' || code === 'ArrowDown') input.down = false;
-    if (code === 'KeyA' || code === 'ArrowLeft') input.left = false;
-    if (code === 'KeyD' || code === 'ArrowRight') input.right = false;
+    const k = e.key ? e.key.toLowerCase() : '';
+    if (code === 'KeyW' || code === 'ArrowUp' || k === 'w' || k === 'ц') input.up = false;
+    if (code === 'KeyS' || code === 'ArrowDown' || k === 's' || k === 'і') input.down = false;
+    if (code === 'KeyA' || code === 'ArrowLeft' || k === 'a' || k === 'ф') input.left = false;
+    if (code === 'KeyD' || code === 'ArrowRight' || k === 'd' || k === 'в') input.right = false;
   });
 
   // Instant multi-touch response on action buttons (works alongside D-pad hold)
