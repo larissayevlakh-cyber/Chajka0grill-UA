@@ -1,6 +1,6 @@
 import { SPHERES, RACES, ALL_SPARKS, FRET_NOTES } from './config.js';
 import { state, input } from './state.js';
-import { initAudio, playTone, playFanfare, isSoundEnabled, setSoundEnabled } from './audio.js';
+import { initAudio, playTone, playInstrumentNote, playFanfare, isSoundEnabled, setSoundEnabled } from './audio.js';
 
 let toastTimeout = null;
 
@@ -45,7 +45,8 @@ export function cycleSphere() {
   state.sphereIdx = (state.sphereIdx + 1) % SPHERES.length;
   updateSphereButton();
   const sp = SPHERES[state.sphereIdx];
-  playTone(sp.freqs[2], 0.25, sp.type, 0.12);
+  const inst = RACES[state.raceIdx] ? RACES[state.raceIdx].instrument : 'guitar';
+  playInstrumentNote(sp.freqs[2], 0.45, inst, 0.12);
   showToast(`Сфера: ${sp.full}`);
 }
 
@@ -160,13 +161,15 @@ export function initUI({ levelsMeta, onStartGame, onSelectLevel, onTriggerChord,
   }
   updateChordIcon();
 
-  // Race selection
+  // Race selection (with instant acoustic preview of that hero's instrument!)
   document.querySelectorAll('.race-card').forEach(card => {
     card.addEventListener('click', () => {
       document.querySelectorAll('.race-card').forEach(c => c.classList.remove('selected'));
       card.classList.add('selected');
       state.raceIdx = Number(card.dataset.race);
       updateChordIcon();
+      initAudio();
+      playInstrumentNote(392.00, 0.65, RACES[state.raceIdx].instrument, 0.13);
     });
   });
 
@@ -201,7 +204,8 @@ export function initUI({ levelsMeta, onStartGame, onSelectLevel, onTriggerChord,
     k.innerHTML = `${fn.num}<span>${fn.note}</span>`;
     k.addEventListener('click', () => {
       const sp = SPHERES[state.sphereIdx];
-      playTone(fn.freq, 0.65, sp.type, 0.15);
+      const inst = RACES[state.raceIdx] ? RACES[state.raceIdx].instrument : 'guitar';
+      playInstrumentNote(fn.freq, 0.72, inst, 0.14);
       state.waves.push({ x: state.player.x, y: state.player.y, r: 10, maxR: 90, color: sp.color, alpha: 0.7 });
       state.fretSequence.push(fn.num);
       if (state.fretSequence.length > 4) state.fretSequence.shift();

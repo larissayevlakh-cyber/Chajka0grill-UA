@@ -88,7 +88,7 @@ export function triggerChord() {
   const sp = SPHERES[state.sphereIdx];
   const d = state.levelData;
 
-  playChordSound(state.sphereIdx, state.tamedSparks.size);
+  playChordSound(state.sphereIdx, state.tamedSparks.size, race.instrument);
   state.waves.push({
     x: p.x,
     y: p.y,
