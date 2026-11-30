@@ -87,6 +87,14 @@ export function cycleSphere() {
     return;
   }
   const owned = Array.from(state.unlockedSpheres).sort((a, b) => a - b);
+  if (owned.length === 1) {
+    state.sphereIdx = owned[0];
+    updateSphereButton();
+    const sp = SPHERES[state.sphereIdx];
+    playInstrumentNote(sp.freqs[2], 0.45, inst, 0.12, 0, state.sphereIdx, false);
+    showToast(`🔵 Поки відкрито лише ${sp.full}! Нові ефіри будуть після боса.`);
+    return;
+  }
   const pos = owned.indexOf(state.sphereIdx);
   state.sphereIdx = owned[(pos + 1) % owned.length];
   updateSphereButton();
@@ -258,8 +266,8 @@ export function initUI({ levelsMeta, onStartGame, onSelectLevel, onTriggerChord,
           openPouchModal();
         });
       } else {
-        chip.textContent = `🔒 Рівень ${sp.id + 1}`;
-        chip.addEventListener('click', () => showToast(`🔒 ${sp.full} можна знайти на Рівні ${sp.id + 1}!`));
+        chip.textContent = `🔒 Після боса`;
+        chip.addEventListener('click', () => showToast(`🔒 ${sp.full} можна буде отримати у нових рівнях після боса!`));
       }
       etherChips.appendChild(chip);
     });
@@ -281,7 +289,7 @@ export function initUI({ levelsMeta, onStartGame, onSelectLevel, onTriggerChord,
         if (owned) {
           playInstrumentNote(fn.freq, 0.72, race.instrument, 0.14, 0, state.sphereIdx, true);
         } else {
-          showToast(`🔒 Нота «${fn.note}» ще не знайдена! Шукай на островах.`);
+          showToast(`🔒 Нота «${fn.note}» ще не знайдена! Перемагай босів, щоб отримати нову ноту.`);
         }
       });
       noteChips.appendChild(chip);

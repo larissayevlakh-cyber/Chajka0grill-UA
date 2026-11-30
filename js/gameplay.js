@@ -322,9 +322,15 @@ export function triggerChord() {
               showToast(`🏆 ${boss.name} переможений! (+3 💎)`);
             }
           } else if (boss.usesShield) {
-            // Advance phase & switch required sphere color
+            // Advance phase & cycle required sphere only across unlocked Ethers
             boss.phase = boss.hp <= 3 ? 3 : (boss.hp <= 6 ? 2 : 1);
-            boss.reqSphere = (boss.reqSphere + 1) % 3;
+            const ownedSpheres = Array.from(state.unlockedSpheres).sort((a, b) => a - b);
+            if (ownedSpheres.length > 0) {
+              const curPos = ownedSpheres.indexOf(boss.reqSphere);
+              boss.reqSphere = ownedSpheres[(curPos + 1) % ownedSpheres.length];
+            } else {
+              boss.reqSphere = 0;
+            }
             spawnBossNoteOrbs(boss);
             showToast(`🔮 Нова фаза боса! Налаштуй сферу: ${SPHERES[boss.reqSphere].full}`);
           } else {

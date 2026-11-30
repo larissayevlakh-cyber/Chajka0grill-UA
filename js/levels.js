@@ -275,10 +275,10 @@ export function buildLevel(idx) {
       { from: 1, to: 3, open: false },
       { from: 2, to: 3, open: false }
     ];
-    // Timbre Altars on Island 1 (requires Purple Harp = 1 and Gold Acoustic = 2)
+    // Timbre Altars on Island 1 (Blue Ether Sphere = 0)
     data.altars = [
-      { x: 430, y: -135, reqSphere: 1, active: false, opensBridge: [2] },
-      { x: 550, y: -95, reqSphere: 2, active: false, opensBridge: [2] }
+      { x: 430, y: -135, reqSphere: 0, active: false, opensBridge: [2] },
+      { x: 550, y: -95, reqSphere: 0, active: false, opensBridge: [2] }
     ];
     // Resonance Prisms on Island 2
     data.prisms = {
@@ -316,33 +316,7 @@ export function buildLevel(idx) {
     state.player.y = 0;
   }
 
-  // Spawn collectible Ether Spheres (0: Blue Ether, 1: Purple Harp, 2: Gold Acoustic)
-  const LEVEL_ETHERS = {
-    0: [{ id: 0, x: 840, y: 15 }],
-    1: [{ id: 1, x: 865, y: 15 }],
-    2: [{ id: 2, x: 905, y: -45 }]
-  };
-  if (LEVEL_ETHERS[idx]) {
-    LEVEL_ETHERS[idx].forEach((eth, eIdx) => {
-      if (!state.unlockedSpheres.has(eth.id)) {
-        data.ethers.push({ id: eth.id, x: eth.x, y: eth.y, phase: eIdx * 1.7 });
-      }
-    });
-  }
-  // Safety fallback: if player jumped directly to Level 4 or 5 via Level Select, place any uncollected Ethers nearby
-  if (idx === 3) {
-    [0, 1, 2].forEach((id, k) => {
-      if (!state.unlockedSpheres.has(id)) {
-        data.ethers.push({ id, x: -115 + k * 55, y: 88, phase: k * 1.4 });
-      }
-    });
-  } else if (idx === 4) {
-    [0, 1, 2].forEach((id, k) => {
-      if (!state.unlockedSpheres.has(id)) {
-        data.ethers.push({ id, x: -245, y: -60 + k * 60, phase: k * 1.4 });
-      }
-    });
-  }
+  // Note: Additional Ethers (Purple, Gold) will be unlocked in future levels/puzzles after the boss!
 
   // Spawn collectible currency diamonds on each island
   data.islands.forEach((isl, iIdx) => {
@@ -379,7 +353,7 @@ export function buildLevel(idx) {
 
   state.levelData = data;
   updateBossUI();
-  if (idx === 0) showToast(`${meta.title} — Пробуджуй башти нотою «До» та збирай Ефіри й ноти!`);
+  if (idx === 0) showToast(`${meta.title} — Пробуджуй башти Блакитним Ефіром!`);
   if (idx === 1) showToast(`${meta.title} — Вдар по Кристалах або повтори мелодію Тотемів!`);
   if (idx === 2) showToast(`${meta.title} — Задзвони в усі 3 Хроно-Дзвони за 13 секунд!`);
   if (idx === 3) showToast(`${meta.title} — Перемикай Сферу для Алтарів та крути Призми!`);
