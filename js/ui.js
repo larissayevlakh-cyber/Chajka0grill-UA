@@ -141,8 +141,8 @@ export function updateFretboardUI() {
   if (titleEl) {
     const hasSecretNotes = [1, 3, 5, 6].every(n => state.unlockedNotes.has(n));
     titleEl.innerHTML = hasSecretNotes
-      ? `🎹 Ефірний Гриф (${count}/${total} нот • Таємна мелодія: <b>1 → 5 → 6 → 3</b>)`
-      : `🎹 Ефірний Гриф (${count}/${total} нот • Збирай ноти на островах!)`;
+      ? `🎹 Гриф (${count}/${total} • Мелодія: <b>1→5→6→3</b>)`
+      : `🎹 Гриф (${count}/${total} • Ноти з босів)`;
   }
 
   document.querySelectorAll('#fret-keys .fret-key').forEach((keyEl, idx) => {

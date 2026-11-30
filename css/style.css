@@ -180,40 +180,53 @@ canvas {
 #fretboard {
   pointer-events: auto;
   display: none;
-  margin: 8px auto 0;
+  width: fit-content;
+  max-width: 100%;
+  margin: 2px 0 0;
   background: rgba(10, 18, 36, 0.9);
   border: 1px solid rgba(167, 139, 250, 0.45);
-  border-radius: 14px;
-  padding: 8px 10px;
+  border-radius: 12px;
+  padding: 6px 8px;
   backdrop-filter: blur(10px);
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
-  max-width: 96vw;
 }
 #fretboard.open {
   display: block;
+}
+@media (min-width: 820px) {
+  #fretboard {
+    position: fixed;
+    top: max(10px, env(safe-area-inset-top));
+    left: 50%;
+    transform: translateX(-50%);
+    margin: 0;
+    max-width: calc(100vw - 440px);
+    z-index: 15;
+  }
 }
 .fret-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 11px;
+  font-size: 10.5px;
   color: #c4b5fd;
-  margin-bottom: 6px;
-  gap: 10px;
+  margin-bottom: 5px;
+  gap: 8px;
 }
 .fret-keys {
   display: flex;
-  gap: 5px;
+  flex-wrap: wrap;
+  gap: 4px;
 }
 .fret-key {
-  width: 34px;
-  height: 44px;
-  border-radius: 8px;
+  width: 28px;
+  height: 36px;
+  border-radius: 7px;
   border: 1px solid rgba(196, 181, 253, 0.4);
   background: linear-gradient(180deg, rgba(76, 29, 149, 0.55), rgba(30, 27, 75, 0.85));
   color: #fff;
   font-weight: 700;
-  font-size: 12px;
+  font-size: 11px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -221,7 +234,7 @@ canvas {
   cursor: pointer;
 }
 .fret-key span {
-  font-size: 9px;
+  font-size: 8px;
   opacity: 0.75;
   font-weight: 400;
 }
@@ -809,13 +822,17 @@ canvas {
     font-size: 10.5px;
   }
   .btn-chord .action-icon { font-size: 21px; }
+  #fretboard {
+    padding: 5px 6px;
+  }
   .fret-keys {
-    flex-wrap: wrap;
+    gap: 3px;
     justify-content: center;
   }
   .fret-key {
-    width: 32px;
-    height: 40px;
+    width: 23px;
+    height: 32px;
+    font-size: 10px;
   }
 }
 
