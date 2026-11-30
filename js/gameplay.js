@@ -495,7 +495,7 @@ export function update(dt) {
         updateFretboardUI();
         triggerPouchPop();
         if (fn) {
-          playInstrumentNote(fn.freq, 0.9, race.instrument, 0.16);
+          playInstrumentNote(fn.freq, 0.9, race.instrument, 0.16, 0, state.sphereIdx, true);
           showToast(`🎵 Знайдено ноту ${fn.num} (${fn.note})! Тепер вона доступна на Грифі!`);
         }
         spawnParticles(note.x, note.y, '#c4b5fd', 20);

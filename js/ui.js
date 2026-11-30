@@ -82,7 +82,7 @@ export function cycleSphere() {
   initAudio();
   const inst = RACES[state.raceIdx] ? RACES[state.raceIdx].instrument : 'guitar';
   if (state.unlockedSpheres.size === 0) {
-    playInstrumentNote(261.63, 0.45, inst, 0.12);
+    playInstrumentNote(261.63, 0.45, inst, 0.12, 0, -1, false);
     showToast('🔒 Ефірів ще немає! Грай нотою «До» та шукай Сфери Ефіру на островах.');
     return;
   }
@@ -91,7 +91,7 @@ export function cycleSphere() {
   state.sphereIdx = owned[(pos + 1) % owned.length];
   updateSphereButton();
   const sp = SPHERES[state.sphereIdx];
-  playInstrumentNote(sp.freqs[2], 0.45, inst, 0.12);
+  playInstrumentNote(sp.freqs[2], 0.45, inst, 0.12, 0, state.sphereIdx, false);
   showToast(`Ефір: ${sp.full}`);
 }
 
@@ -254,7 +254,7 @@ export function initUI({ levelsMeta, onStartGame, onSelectLevel, onTriggerChord,
         chip.addEventListener('click', () => {
           state.sphereIdx = sp.id;
           updateSphereButton();
-          playInstrumentNote(sp.freqs[2], 0.45, race.instrument, 0.12);
+          playInstrumentNote(sp.freqs[2], 0.45, race.instrument, 0.12, 0, sp.id, false);
           openPouchModal();
         });
       } else {
@@ -279,7 +279,7 @@ export function initUI({ levelsMeta, onStartGame, onSelectLevel, onTriggerChord,
       chip.textContent = owned ? `${fn.num} ${fn.note}` : `${fn.num} 🔒`;
       chip.addEventListener('click', () => {
         if (owned) {
-          playInstrumentNote(fn.freq, 0.72, race.instrument, 0.14);
+          playInstrumentNote(fn.freq, 0.72, race.instrument, 0.14, 0, state.sphereIdx, true);
         } else {
           showToast(`🔒 Нота «${fn.note}» ще не знайдена! Шукай на островах.`);
         }
@@ -392,7 +392,7 @@ export function initUI({ levelsMeta, onStartGame, onSelectLevel, onTriggerChord,
       }
       const sp = SPHERES[state.sphereIdx] || NEUTRAL_SPHERE;
       const inst = RACES[state.raceIdx] ? RACES[state.raceIdx].instrument : 'guitar';
-      playInstrumentNote(fn.freq, 0.72, inst, 0.14);
+      playInstrumentNote(fn.freq, 0.72, inst, 0.14, 0, state.sphereIdx, true);
       state.waves.push({ x: state.player.x, y: state.player.y, r: 10, maxR: 90, color: sp.color, alpha: 0.7 });
       state.fretSequence.push(fn.num);
       if (state.fretSequence.length > 4) state.fretSequence.shift();

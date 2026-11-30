@@ -62,14 +62,39 @@ export function playTone(freq, duration = 0.5, type = 'sine', volume = 0.14, del
   osc.stop(now + duration + 0.04);
 }
 
+export function getEtherNoteFreq(freq, sphereIdx = -1, applySpherePitch = true) {
+  if (!applySpherePitch || sphereIdx < 0) return freq;
+  const mult = sphereIdx === 1 ? 293.66 / 261.63 : sphereIdx === 2 ? 220.00 / 261.63 : 1.0;
+  return Math.max(40, freq * mult);
+}
+
+function playEtherColorLayer(freq, duration, volume, delay, sphereIdx) {
+  if (!audioCtx || sphereIdx < 0) return;
+  if (sphereIdx === 0) {
+    // Blue Ether: bright crystalline octave chime + airy sparkle
+    playTone(freq * 2, Math.min(0.75, duration * 0.9), 'triangle', volume * 0.34, delay);
+    playTone(freq * 3, 0.28, 'sine', volume * 0.15, delay + 0.02);
+  } else if (sphereIdx === 1) {
+    // Purple Harp: dreamy fifth shimmer + soft ethereal octave swell
+    playTone(freq * 1.5, Math.max(0.65, duration * 1.05), 'sine', volume * 0.36, delay + 0.015);
+    playTone(freq * 2, Math.max(0.6, duration * 0.95), 'sine', volume * 0.22, delay + 0.03);
+  } else if (sphereIdx === 2) {
+    // Gold Acoustic: warm octave-below sub resonance + golden fifth bloom
+    playTone(Math.max(55, freq * 0.5), Math.max(0.55, duration * 0.9), 'triangle', volume * 0.42, delay);
+    playTone(freq * 1.5, Math.min(0.65, duration * 0.75), 'sawtooth', volume * 0.16, delay + 0.01);
+  }
+}
+
 // ==========================================
 // ACOUSTIC INSTRUMENT SYNTHESIZER VOICES
 // ==========================================
-export function playInstrumentNote(freq, duration = 0.85, instrument = 'guitar', volume = 0.13, delay = 0) {
+export function playInstrumentNote(freq, duration = 0.85, instrument = 'guitar', volume = 0.13, delay = 0, sphereIdx = -1, applySpherePitch = true) {
   if (!soundEnabled) return;
   initAudio();
   if (!audioCtx) return;
   const now = audioCtx.currentTime + delay;
+  const tonedFreq = getEtherNoteFreq(freq, sphereIdx, applySpherePitch);
+  const cutoffMult = sphereIdx === 0 ? 1.25 : sphereIdx === 1 ? 1.05 : sphereIdx === 2 ? 0.82 : 1.0;
 
   if (instrument === 'violin') {
     // Bowed Violin: dual detuned sawtooth strings + body formant + vibrato + slow bow swell
@@ -77,15 +102,15 @@ export function playInstrumentNote(freq, duration = 0.85, instrument = 'guitar',
     const osc2 = audioCtx.createOscillator();
     osc1.type = 'sawtooth';
     osc2.type = 'sawtooth';
-    osc1.frequency.setValueAtTime(freq, now);
-    osc2.frequency.setValueAtTime(freq * 1.003, now);
+    osc1.frequency.setValueAtTime(tonedFreq, now);
+    osc2.frequency.setValueAtTime(tonedFreq * 1.003, now);
 
     // Expressive vibrato LFO
     const lfo = audioCtx.createOscillator();
     const lfoGain = audioCtx.createGain();
     lfo.frequency.setValueAtTime(5.6, now);
     lfoGain.gain.setValueAtTime(0.0001, now);
-    lfoGain.gain.linearRampToValueAtTime(freq * 0.0075, now + 0.18);
+    lfoGain.gain.linearRampToValueAtTime(tonedFreq * 0.0075, now + 0.18);
     lfo.connect(lfoGain);
     lfoGain.connect(osc1.frequency);
     lfoGain.connect(osc2.frequency);
@@ -99,8 +124,8 @@ export function playInstrumentNote(freq, duration = 0.85, instrument = 'guitar',
 
     const toneFilter = audioCtx.createBiquadFilter();
     toneFilter.type = 'lowpass';
-    toneFilter.frequency.setValueAtTime(2400, now);
-    toneFilter.frequency.linearRampToValueAtTime(2900, now + 0.2);
+    toneFilter.frequency.setValueAtTime(2400 * cutoffMult, now);
+    toneFilter.frequency.linearRampToValueAtTime(2900 * cutoffMult, now + 0.2);
 
     const gain = audioCtx.createGain();
     const peak = volume * 0.58;
@@ -132,11 +157,11 @@ export function playInstrumentNote(freq, duration = 0.85, instrument = 'guitar',
     const pluckOsc = audioCtx.createOscillator();
 
     osc1.type = 'triangle';
-    osc1.frequency.setValueAtTime(freq, now);
+    osc1.frequency.setValueAtTime(tonedFreq, now);
     osc2.type = 'sine';
-    osc2.frequency.setValueAtTime(freq * 2, now);
+    osc2.frequency.setValueAtTime(tonedFreq * 2, now);
     pluckOsc.type = 'sine';
-    pluckOsc.frequency.setValueAtTime(freq * 3, now);
+    pluckOsc.frequency.setValueAtTime(tonedFreq * 3, now);
 
     const g1 = audioCtx.createGain();
     const g2 = audioCtx.createGain();
@@ -156,8 +181,8 @@ export function playInstrumentNote(freq, duration = 0.85, instrument = 'guitar',
 
     const filter = audioCtx.createBiquadFilter();
     filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(3800, now);
-    filter.frequency.exponentialRampToValueAtTime(1150, now + dur * 0.7);
+    filter.frequency.setValueAtTime(3800 * cutoffMult, now);
+    filter.frequency.exponentialRampToValueAtTime(1150 * cutoffMult, now + dur * 0.7);
 
     osc1.connect(g1);
     osc2.connect(g2);
@@ -181,8 +206,8 @@ export function playInstrumentNote(freq, duration = 0.85, instrument = 'guitar',
     const osc2 = audioCtx.createOscillator();
     osc1.type = 'triangle';
     osc2.type = 'sawtooth';
-    osc1.frequency.setValueAtTime(freq, now);
-    osc2.frequency.setValueAtTime(freq, now);
+    osc1.frequency.setValueAtTime(tonedFreq, now);
+    osc2.frequency.setValueAtTime(tonedFreq, now);
 
     const mix1 = audioCtx.createGain();
     const mix2 = audioCtx.createGain();
@@ -192,8 +217,8 @@ export function playInstrumentNote(freq, duration = 0.85, instrument = 'guitar',
     const filter = audioCtx.createBiquadFilter();
     filter.type = 'lowpass';
     filter.Q.setValueAtTime(1.4, now);
-    filter.frequency.setValueAtTime(Math.min(5200, freq * 12), now);
-    filter.frequency.exponentialRampToValueAtTime(Math.max(480, freq * 2.1), now + 0.24);
+    filter.frequency.setValueAtTime(Math.min(5800, tonedFreq * 12 * cutoffMult), now);
+    filter.frequency.exponentialRampToValueAtTime(Math.max(420, tonedFreq * 2.1 * cutoffMult), now + 0.24);
 
     const body = audioCtx.createBiquadFilter();
     body.type = 'peaking';
@@ -221,7 +246,7 @@ export function playInstrumentNote(freq, duration = 0.85, instrument = 'guitar',
       src.buffer = nb;
       const pickFilter = audioCtx.createBiquadFilter();
       pickFilter.type = 'bandpass';
-      pickFilter.frequency.setValueAtTime(2200, now);
+      pickFilter.frequency.setValueAtTime(2200 * cutoffMult, now);
       pickFilter.Q.setValueAtTime(1.5, now);
       const pickGain = audioCtx.createGain();
       pickGain.gain.setValueAtTime(volume * 0.28, now);
@@ -240,7 +265,7 @@ export function playInstrumentNote(freq, duration = 0.85, instrument = 'guitar',
     osc2.stop(stopAt);
   } else if (instrument === 'flute') {
     // Breathy Concert Flute: bright pure register + vibrato + tuned breath noise chiff
-    const fluteFreq = freq < 520 ? freq * 2 : freq;
+    const fluteFreq = tonedFreq < 520 ? tonedFreq * 2 : tonedFreq;
     const osc1 = audioCtx.createOscillator();
     const osc2 = audioCtx.createOscillator();
     osc1.type = 'sine';
@@ -283,7 +308,7 @@ export function playInstrumentNote(freq, duration = 0.85, instrument = 'guitar',
       src.buffer = nb;
       const breathFilter = audioCtx.createBiquadFilter();
       breathFilter.type = 'bandpass';
-      breathFilter.frequency.setValueAtTime(fluteFreq * 1.5, now);
+      breathFilter.frequency.setValueAtTime(fluteFreq * 1.5 * cutoffMult, now);
       breathFilter.Q.setValueAtTime(3.2, now);
 
       const breathGain = audioCtx.createGain();
@@ -307,15 +332,17 @@ export function playInstrumentNote(freq, duration = 0.85, instrument = 'guitar',
     osc2.stop(stopAt);
     lfo.stop(stopAt);
   } else {
-    playTone(freq, duration, 'triangle', volume, delay);
+    playTone(tonedFreq, duration, 'triangle', volume, delay);
   }
+
+  playEtherColorLayer(tonedFreq, duration, volume, delay, sphereIdx);
 }
 
 export function playChordSound(sphereIdx, tamedCount = 0, instrument = 'guitar') {
   const sp = SPHERES[sphereIdx];
   if (!sp) {
     // No Ether Sphere equipped yet — play only the single starting note Do (До)
-    playInstrumentNote(261.63, 0.85, instrument, 0.14, 0);
+    playInstrumentNote(261.63, 0.85, instrument, 0.14, 0, -1, false);
   } else {
     const strumStep =
       instrument === 'harp' ? 0.075 :
@@ -329,7 +356,7 @@ export function playChordSound(sphereIdx, tamedCount = 0, instrument = 'guitar')
       1.0;
 
     sp.freqs.forEach((f, idx) => {
-      playInstrumentNote(f, noteDur, instrument, 0.11, idx * strumStep);
+      playInstrumentNote(f, noteDur, instrument, 0.11, idx * strumStep, sphereIdx, false);
     });
   }
 
