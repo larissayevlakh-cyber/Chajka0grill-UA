@@ -316,7 +316,17 @@ export function buildLevel(idx) {
     state.player.y = 0;
   }
 
-  // Note: Additional Ethers (Purple, Gold) will be unlocked in future levels/puzzles after the boss!
+  // Spawn Blue Ether (0) on a distant island on Level 1 (with fallback on Levels 4/5 if skipped via Level Select)
+  // Purple (1) and Gold (2) Ethers are reserved for future puzzle levels after the boss.
+  if (!state.unlockedSpheres.has(0)) {
+    if (idx === 0) {
+      data.ethers.push({ id: 0, x: 840, y: 15, phase: 0 });
+    } else if (idx === 3) {
+      data.ethers.push({ id: 0, x: -65, y: 88, phase: 0 });
+    } else if (idx === 4) {
+      data.ethers.push({ id: 0, x: -245, y: 0, phase: 0 });
+    }
+  }
 
   // Spawn collectible currency diamonds on each island
   data.islands.forEach((isl, iIdx) => {
@@ -353,7 +363,7 @@ export function buildLevel(idx) {
 
   state.levelData = data;
   updateBossUI();
-  if (idx === 0) showToast(`${meta.title} — Пробуджуй башти Блакитним Ефіром!`);
+  if (idx === 0) showToast(`${meta.title} — Пробуджуй башти нотою «До» та знайди Ефір на іншому острові!`);
   if (idx === 1) showToast(`${meta.title} — Вдар по Кристалах або повтори мелодію Тотемів!`);
   if (idx === 2) showToast(`${meta.title} — Задзвони в усі 3 Хроно-Дзвони за 13 секунд!`);
   if (idx === 3) showToast(`${meta.title} — Перемикай Сферу для Алтарів та крути Призми!`);

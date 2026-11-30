@@ -265,8 +265,11 @@ export function initUI({ levelsMeta, onStartGame, onSelectLevel, onTriggerChord,
           playInstrumentNote(sp.freqs[2], 0.45, race.instrument, 0.12, 0, sp.id, false);
           openPouchModal();
         });
+      } else if (sp.id === 0) {
+        chip.textContent = '🔒 Інший острів';
+        chip.addEventListener('click', () => showToast(`🔒 ${sp.full} можна підібрати на іншому острові!`));
       } else {
-        chip.textContent = `🔒 Після боса`;
+        chip.textContent = '🔒 Після боса';
         chip.addEventListener('click', () => showToast(`🔒 ${sp.full} можна буде отримати у нових рівнях після боса!`));
       }
       etherChips.appendChild(chip);
