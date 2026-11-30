@@ -24,9 +24,8 @@ export const RACES = [
 
 export const ALL_SPARKS = [
   { id: 0, name: 'Люмі', voice: 'Кришталевий дзвін', color: '#38bdf8', level: 1 },
-  { id: 1, name: 'Соляріс', voice: 'Тепла марімба', color: '#fbbf24', level: 3 },
-  { id: 2, name: 'Нікс', voice: 'Місячний хор', color: '#f472b6', level: 4 },
-  { id: 3, name: 'Ефіріон', voice: 'Небесний обертон', color: '#60a5fa', level: 5 }
+  { id: 1, name: 'Нікс', voice: 'Місячний хор', color: '#f472b6', level: 4 },
+  { id: 2, name: 'Ефіріон', voice: 'Небесний обертон', color: '#60a5fa', level: 5 }
 ];
 
 export const FRET_NOTES = [

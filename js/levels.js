@@ -251,7 +251,7 @@ export function buildLevel(idx) {
       { x: 460, y: -20, baseX: 460, baseY: -20, angle: 0, stunned: 0 },
       { x: 530, y: 40, baseX: 530, baseY: 40, angle: 2.1, stunned: 0 }
     ];
-    data.sparks = [{ id: 1, x: 910, y: -65 }];
+    data.sparks = [];
     data.cats = [
       makeCat(-90, -60, 1, false),
       makeCat(910, 70, 5, true),
@@ -290,7 +290,7 @@ export function buildLevel(idx) {
       solved: false,
       opensBridge: [3]
     };
-    data.sparks = [{ id: 2, x: 920, y: -55 }];
+    data.sparks = [{ id: 1, x: 920, y: -55 }];
     data.cats = [
       makeCat(0, -80, 0, false),
       makeCat(470, 235, 3, true)
@@ -303,7 +303,7 @@ export function buildLevel(idx) {
     data.islands = [
       { x: 0, y: 0, rx: 370, ry: 270, name: 'Арена Великого Резонансу' }
     ];
-    data.sparks = [{ id: 3, x: -240, y: -120 }];
+    data.sparks = [{ id: 2, x: -240, y: -120 }];
     data.cats = [
       makeCat(-250, 120, 4, false),
       makeCat(-220, -45, 1, true)
