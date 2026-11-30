@@ -226,96 +226,172 @@ export function initUI({ levelsMeta, onStartGame, onSelectLevel, onTriggerChord,
     sparksModal.classList.remove('hidden');
   }
 
-  function openPouchModal() {
-    const container = document.getElementById('pouch-content');
-    const race = RACES[state.raceIdx] || RACES[0];
-    container.innerHTML = '';
+  let pouchTab = 'all';
 
-    // 1. Hero & Diamonds summary
-    const heroSec = document.createElement('div');
-    heroSec.className = 'pouch-section';
-    heroSec.innerHTML = `
-      <div class="pouch-section-title">
-        <span>${race.icon} Герой: ${race.name} (${race.instrumentName})</span>
-        <span style="color:#fef08a;">◆ ${state.diamonds} ромбиків</span>
+  function buildHeroPreviewSVG(raceIdx) {
+    const cloakColors = ['#1d4ed8', '#10b981', '#7c3aed', '#d97706'];
+    const cloak = cloakColors[raceIdx] || '#1d4ed8';
+    return `
+      <svg width="78" height="86" viewBox="0 0 78 86" aria-hidden="true">
+        <ellipse cx="39" cy="76" rx="22" ry="7" fill="rgba(10, 18, 28, 0.8)" />
+        <polygon points="39,34 64,73 14,73" fill="${cloak}" />
+        <circle cx="39" cy="25" r="16" fill="#e2effc" />
+        <circle cx="34" cy="26" r="2.3" fill="#0f172a" />
+        <circle cx="44" cy="26" r="2.3" fill="#0f172a" />
+      </svg>
+    `;
+  }
+
+  function openPouchModal(tab) {
+    if (typeof tab === 'string') pouchTab = tab;
+    const container = document.getElementById('pouch-content');
+    const tabsEl = document.getElementById('pouch-tabs');
+    const race = RACES[state.raceIdx] || RACES[0];
+    const activeSp = SPHERES[state.sphereIdx];
+
+    // Owned real items (no fake resources!)
+    const ownedEthers = SPHERES.filter(sp => state.unlockedSpheres.has(sp.id));
+    const ownedNotes = FRET_NOTES.filter(fn => state.unlockedNotes.has(fn.num));
+    const ownedSparks = ALL_SPARKS.filter(sk => state.tamedSparks.has(sk.id));
+    const totalPossible = SPHERES.length + FRET_NOTES.length + ALL_SPARKS.length;
+    const totalOwned = ownedEthers.length + ownedNotes.length + ownedSparks.length;
+
+    // Header category tabs
+    if (tabsEl) {
+      tabsEl.innerHTML = '';
+      const tabDefs = [
+        { id: 'all', label: 'Усе', count: totalOwned },
+        { id: 'ethers', label: 'Ефіри', count: ownedEthers.length },
+        { id: 'notes', label: 'Ноти', count: ownedNotes.length },
+        { id: 'sparks', label: 'Супутники', count: ownedSparks.length }
+      ];
+      tabDefs.forEach(t => {
+        const btn = document.createElement('button');
+        btn.className = `pouch-tab${pouchTab === t.id ? ' active' : ''}`;
+        btn.innerHTML = `<span>${t.label}</span><span class="pouch-tab-badge">${t.count}</span>`;
+        btn.addEventListener('click', () => openPouchModal(t.id));
+        tabsEl.appendChild(btn);
+      });
+    }
+
+    container.innerHTML = '';
+    const body = document.createElement('div');
+    body.className = 'pouch-rpg-body';
+
+    // LEFT PANEL: Hero Showcase + Equipped Slots + Capacity/Diamonds
+    const leftPanel = document.createElement('div');
+    leftPanel.className = 'pouch-hero-panel';
+
+    const latestNote = ownedNotes[ownedNotes.length - 1] || FRET_NOTES[0];
+    const firstSpark = ownedSparks[0];
+    leftPanel.innerHTML = `
+      <div class="pouch-hero-arena">
+        <div class="pouch-equip-col">
+          <div class="pouch-equip-slot${activeSp ? (activeSp.id === 1 ? ' purple' : activeSp.id === 2 ? ' gold' : '') : ' empty'}" title="Активний Ефір">
+            ${activeSp ? activeSp.orb : '🔒'}<span>${activeSp ? activeSp.name : 'Ефір'}</span>
+          </div>
+          <div class="pouch-equip-slot purple" title="Остання відкрита нота">
+            ♪<span>${latestNote.note}</span>
+          </div>
+          <div class="pouch-equip-slot${firstSpark ? ' green' : ' empty'}" title="Супутник-Іскра">
+            ${firstSpark ? '✨' : '—'}<span>${firstSpark ? firstSpark.name : 'Іскра'}</span>
+          </div>
+          <div class="pouch-equip-slot green" title="Гармонія">
+            🌸<span>${state.hp}/${state.maxHp}</span>
+          </div>
+        </div>
+        <div class="pouch-hero-stage">
+          ${buildHeroPreviewSVG(state.raceIdx)}
+          <div class="pouch-hero-name">${race.name}</div>
+          <div class="pouch-equip-slot gold pouch-instrument-badge" title="Інструмент героя">
+            ${race.icon}<span>${race.instrumentName}</span>
+          </div>
+        </div>
       </div>
-      <div style="font-size:11.5px;color:#94a3b8;">
-        Гармонія: ${state.hp}/${state.maxHp} 🌸 • Знайдено Ефірів: ${state.unlockedSpheres.size}/${SPHERES.length} • Нот: ${state.unlockedNotes.size}/${FRET_NOTES.length}
+      <div class="pouch-hero-footer">
+        <span class="pouch-cap-pill">${totalOwned}/${totalPossible}</span>
+        <span class="pouch-gem-pill">◆ ${state.diamonds}</span>
       </div>
     `;
-    container.appendChild(heroSec);
+    body.appendChild(leftPanel);
 
-    // 2. Ether Spheres (clickable to equip when unlocked)
-    const etherSec = document.createElement('div');
-    etherSec.className = 'pouch-section';
-    etherSec.innerHTML = `<div class="pouch-section-title"><span>✨ Сфери Ефіру</span><span>${state.unlockedSpheres.size}/${SPHERES.length}</span></div>`;
-    const etherChips = document.createElement('div');
-    etherChips.className = 'pouch-chips';
-    SPHERES.forEach(sp => {
-      const owned = state.unlockedSpheres.has(sp.id);
-      const active = state.sphereIdx === sp.id;
-      const chip = document.createElement('button');
-      chip.className = `pouch-chip${owned ? '' : ' locked'}${active ? ' active' : ''}`;
-      if (owned) {
-        chip.style.borderColor = active ? '#fde047' : sp.color;
-        chip.textContent = sp.full;
-        chip.addEventListener('click', () => {
-          state.sphereIdx = sp.id;
-          updateSphereButton();
-          playInstrumentNote(sp.freqs[2], 0.45, race.instrument, 0.12, 0, sp.id, false);
-          openPouchModal();
+    // RIGHT PANEL: Resource-Free 20-Slot RPG Inventory Grid
+    const rightPanel = document.createElement('div');
+    rightPanel.className = 'pouch-grid-panel';
+    const grid = document.createElement('div');
+    grid.className = 'pouch-slot-grid';
+
+    const items = [];
+    if (pouchTab === 'all' || pouchTab === 'ethers') {
+      ownedEthers.forEach(sp => {
+        const isActive = state.sphereIdx === sp.id;
+        items.push({
+          colorClass: sp.id === 1 ? 'purple' : sp.id === 2 ? 'gold' : '',
+          active: isActive,
+          icon: sp.orb,
+          label: sp.name,
+          sub: isActive ? 'Обрано' : 'Ефір',
+          onClick: () => {
+            state.sphereIdx = sp.id;
+            updateSphereButton();
+            playInstrumentNote(sp.freqs[2], 0.45, race.instrument, 0.12, 0, sp.id, false);
+            openPouchModal(pouchTab);
+          }
         });
-      } else if (sp.id === 0) {
-        chip.textContent = '🔒 Інший острів';
-        chip.addEventListener('click', () => showToast(`🔒 ${sp.full} можна підібрати на іншому острові!`));
-      } else {
-        chip.textContent = '🔒 Після боса';
-        chip.addEventListener('click', () => showToast(`🔒 ${sp.full} можна буде отримати у нових рівнях після боса!`));
-      }
-      etherChips.appendChild(chip);
-    });
-    etherSec.appendChild(etherChips);
-    container.appendChild(etherSec);
-
-    // 3. Musical Notes (clickable to play unlocked notes)
-    const noteSec = document.createElement('div');
-    noteSec.className = 'pouch-section';
-    noteSec.innerHTML = `<div class="pouch-section-title"><span>🎵 Ноти</span><span>${state.unlockedNotes.size}/${FRET_NOTES.length}</span></div>`;
-    const noteChips = document.createElement('div');
-    noteChips.className = 'pouch-chips';
-    FRET_NOTES.forEach(fn => {
-      const owned = state.unlockedNotes.has(fn.num);
-      const chip = document.createElement('button');
-      chip.className = `pouch-chip${owned ? '' : ' locked'}`;
-      chip.textContent = owned ? `${fn.num} ${fn.note}` : `${fn.num} 🔒`;
-      chip.addEventListener('click', () => {
-        if (owned) {
-          playInstrumentNote(fn.freq, 0.72, race.instrument, 0.14, 0, state.sphereIdx, true);
-        } else {
-          showToast(`🔒 Нота «${fn.note}» ще не знайдена! Перемагай босів, щоб отримати нову ноту.`);
-        }
       });
-      noteChips.appendChild(chip);
-    });
-    noteSec.appendChild(noteChips);
-    container.appendChild(noteSec);
+    }
+    if (pouchTab === 'all' || pouchTab === 'notes') {
+      ownedNotes.forEach(fn => {
+        items.push({
+          colorClass: 'purple',
+          active: false,
+          icon: '♪',
+          label: `${fn.num} ${fn.note}`,
+          sub: 'Нота',
+          onClick: () => playInstrumentNote(fn.freq, 0.72, race.instrument, 0.14, 0, state.sphereIdx, true)
+        });
+      });
+    }
+    if (pouchTab === 'all' || pouchTab === 'sparks') {
+      ownedSparks.forEach(sk => {
+        items.push({
+          colorClass: 'green',
+          active: false,
+          icon: '✨',
+          label: sk.name,
+          sub: `Рів. ${sk.level}`,
+          onClick: () => showToast(`✨ ${sk.name} — ${sk.voice}`)
+        });
+      });
+    }
 
-    // 4. Tamed Sparks
-    const sparkSec = document.createElement('div');
-    sparkSec.className = 'pouch-section';
-    sparkSec.innerHTML = `<div class="pouch-section-title"><span>🌟 Іскри-Супутники</span><span>${state.tamedSparks.size}/${ALL_SPARKS.length}</span></div>`;
-    const sparkChips = document.createElement('div');
-    sparkChips.className = 'pouch-chips';
-    ALL_SPARKS.forEach(sk => {
-      const owned = state.tamedSparks.has(sk.id);
-      const chip = document.createElement('span');
-      chip.className = `pouch-chip${owned ? '' : ' locked'}`;
-      if (owned) chip.style.borderColor = sk.color;
-      chip.textContent = owned ? `✨ ${sk.name}` : `❓ Рівень ${sk.level}`;
-      sparkChips.appendChild(chip);
-    });
-    sparkSec.appendChild(sparkChips);
-    container.appendChild(sparkSec);
+    const totalSlots = 20;
+    for (let i = 0; i < totalSlots; i++) {
+      const item = items[i];
+      const slot = document.createElement('button');
+      if (item) {
+        slot.className = `pouch-slot owned ${item.colorClass}${item.active ? ' active' : ''}`;
+        slot.innerHTML = `
+          <span class="pouch-slot-icon">${item.icon}</span>
+          <span class="pouch-slot-label">${item.label}</span>
+          <span class="pouch-slot-sub">${item.sub}</span>
+        `;
+        slot.addEventListener('click', item.onClick);
+      } else {
+        slot.className = 'pouch-slot empty';
+        slot.setAttribute('aria-hidden', 'true');
+      }
+      grid.appendChild(slot);
+    }
+
+    const hint = document.createElement('div');
+    hint.className = 'pouch-grid-hint';
+    hint.textContent = 'Натисни на ноту, щоб зіграти, або на Ефір, щоб перемкнути.';
+
+    rightPanel.appendChild(grid);
+    rightPanel.appendChild(hint);
+    body.appendChild(rightPanel);
+    container.appendChild(body);
 
     levelsModal.classList.add('hidden');
     sparksModal.classList.add('hidden');
