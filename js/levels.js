@@ -193,8 +193,8 @@ export function buildLevel(idx) {
       { from: 2, to: 3, open: false }
     ];
     data.crystals = [
-      { x: 140, y: -40, cooldown: 0 },
-      { x: 140, y: 65, cooldown: 0 }
+      { x: 140, y: -40, cooldown: 0, hits: 0, maxHits: 3, opensBridge: [0] },
+      { x: 140, y: 65, cooldown: 0, hits: 0, maxHits: 3, opensBridge: [1] }
     ];
     data.monoliths = [
       { x: 470, y: 230, active: false, opensBridge: [3] }
@@ -272,10 +272,10 @@ export function buildLevel(idx) {
       { from: 1, to: 3, open: false },
       { from: 2, to: 3, open: false }
     ];
-    // Timbre Altars on Island 1 (Blue Ether Sphere = 0)
+    // Timbre Altars on Island 1 (Blue Ether Sphere = 0, requires 3 chord hits)
     data.altars = [
-      { x: 430, y: -135, reqSphere: 0, active: false, opensBridge: [2] },
-      { x: 550, y: -95, reqSphere: 0, active: false, opensBridge: [2] }
+      { x: 430, y: -135, reqSphere: 0, hits: 0, maxHits: 3, cooldown: 0, active: false, opensBridge: [2] },
+      { x: 550, y: -95, reqSphere: 0, hits: 0, maxHits: 3, cooldown: 0, active: false, opensBridge: [2] }
     ];
     // Resonance Prisms on Island 2
     data.prisms = {

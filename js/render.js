@@ -694,8 +694,8 @@ export function render(ctx) {
     ctx.fill();
   });
 
-  // Helper for crisp white-outlined pentagon gem inside a translucent circular aura
-  function drawPentagonGem(x, y, r, fill, auraColor) {
+  // Helper for crisp white-outlined pentagon gem inside a translucent circular aura (+ optional charge pips)
+  function drawPentagonGem(x, y, r, fill, auraColor, hits = 0, maxHits = 0) {
     ctx.save();
     ctx.fillStyle = auraColor;
     ctx.beginPath();
@@ -715,19 +715,29 @@ export function render(ctx) {
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
+
+    if (maxHits > 1) {
+      const span = (maxHits - 1) * 9;
+      for (let i = 0; i < maxHits; i++) {
+        const px = x - span / 2 + i * 9;
+        const py = y + r + 8;
+        ctx.fillStyle = i < hits ? (hits >= maxHits ? '#4ade80' : '#fde047') : 'rgba(255, 255, 255, 0.26)';
+        ctx.beginPath();
+        ctx.arc(px, py, 2.7, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
     ctx.restore();
   }
 
-  // 6. Resonance Crystals (Level 2 — glowing pentagon gemstone in aura)
+  // 6. Resonance Crystals (Level 2 — glowing pentagon gemstone in aura, charges 0..3)
   d.crystals.forEach(cr => {
-    const ready = cr.cooldown <= 0;
-    drawPentagonGem(
-      cr.x,
-      cr.y,
-      15,
-      ready ? '#c084fc' : '#6b21a8',
-      ready ? 'rgba(192, 132, 252, 0.26)' : 'rgba(107, 33, 168, 0.16)'
-    );
+    const hits = cr.hits || 0;
+    const maxH = cr.maxHits || 3;
+    const charged = hits >= maxH;
+    const fill = charged ? '#4ade80' : hits > 0 ? '#e879f9' : '#c084fc';
+    const aura = charged ? 'rgba(74, 222, 128, 0.28)' : hits > 0 ? 'rgba(232, 121, 249, 0.34)' : 'rgba(192, 132, 252, 0.24)';
+    drawPentagonGem(cr.x, cr.y, 15, fill, aura, hits, maxH);
   });
 
   // 7. Melodic Totems (Level 2 — connected harmonic stones)
@@ -840,9 +850,11 @@ export function render(ctx) {
   // 10. Timbre Altars & Light Prisms (Level 4)
   d.altars.forEach(alt => {
     const sp = SPHERES[alt.reqSphere] || SPHERES[0];
+    const hits = alt.active ? (alt.maxHits || 3) : (alt.hits || 0);
+    const maxH = alt.maxHits || 3;
     const fill = alt.active ? '#4ade80' : (alt.reqSphere === 0 ? '#a855f7' : sp.color);
     const aura = alt.active ? 'rgba(74, 222, 128, 0.28)' : 'rgba(168, 85, 247, 0.24)';
-    drawPentagonGem(alt.x, alt.y, 15, fill, aura);
+    drawPentagonGem(alt.x, alt.y, 15, fill, aura, hits, maxH);
   });
 
   if (d.prisms) {

@@ -148,18 +148,28 @@ export function triggerChord() {
     }
   });
 
-  // 5. Resonance Crystals (Level 2)
+  // 5. Resonance Crystals (Level 2 — require 3 chord hits to open bridge)
   d.crystals.forEach(cr => {
-    if (cr.cooldown <= 0 && Math.hypot(p.x - cr.x, p.y - cr.y) < race.chordR + 20) {
-      cr.cooldown = 2.0;
-      state.waves.push({ x: cr.x, y: cr.y, r: 10, maxR: 230, color: '#e879f9', alpha: 0.95 });
-      playTone(880, 0.6, 'sine', 0.14);
-      // Crystal pulse opens first bridges on Level 2
-      if (d.bridges[0] && !d.bridges[0].open) {
-        d.bridges[0].open = true;
-        d.bridges[1].open = true;
-        playFanfare();
-        showToast('💎 Резонансний Кристал підсилив хвилю та відкрив мости!');
+    if ((cr.cooldown || 0) <= 0 && Math.hypot(p.x - cr.x, p.y - cr.y) < race.chordR + 20) {
+      cr.cooldown = 0.25;
+      const maxH = cr.maxHits || 3;
+      if ((cr.hits || 0) < maxH) {
+        cr.hits = (cr.hits || 0) + 1;
+        state.waves.push({ x: cr.x, y: cr.y, r: 10, maxR: 150 + cr.hits * 30, color: '#e879f9', alpha: 0.92 });
+        playTone(587.33 + cr.hits * 110, 0.45, 'sine', 0.14);
+        spawnParticles(cr.x, cr.y, '#e879f9', 14);
+        if (cr.hits >= maxH) {
+          (cr.opensBridge || [0, 1]).forEach(bIdx => {
+            if (d.bridges[bIdx]) d.bridges[bIdx].open = true;
+          });
+          playFanfare();
+          showToast('💎 Кристал заряджено (3/3)! Зоряний міст відкрито!');
+        } else {
+          showToast(`💎 Кристал заряджається: ${cr.hits}/${maxH} — вдар АКОРДОМ ще!`);
+        }
+      } else {
+        state.waves.push({ x: cr.x, y: cr.y, r: 10, maxR: 230, color: '#4ade80', alpha: 0.85 });
+        playTone(880, 0.5, 'sine', 0.12);
       }
     }
   });
@@ -226,18 +236,27 @@ export function triggerChord() {
     }
   });
 
-  // 9. Timbre Altars (Level 4)
+  // 9. Timbre Altars (Level 4 — require 3 chord hits per altar)
   d.altars.forEach(alt => {
-    if (!alt.active && Math.hypot(p.x - alt.x, p.y - alt.y) < 85) {
+    if (!alt.active && (alt.cooldown || 0) <= 0 && Math.hypot(p.x - alt.x, p.y - alt.y) < 85) {
       if (state.sphereIdx === alt.reqSphere) {
-        alt.active = true;
-        spawnParticles(alt.x, alt.y, SPHERES[alt.reqSphere].color, 24);
-        playFanfare();
-        if (d.altars.every(a => a.active)) {
-          alt.opensBridge.forEach(b => d.bridges[b].open = true);
-          showToast('🎚️ Обидва Алтарі Сфер резонують! Міст відкрито!');
+        alt.cooldown = 0.25;
+        const maxH = alt.maxHits || 3;
+        alt.hits = (alt.hits || 0) + 1;
+        playTone(523.25 + alt.hits * 95, 0.45, 'triangle', 0.14);
+        if (alt.hits >= maxH) {
+          alt.active = true;
+          spawnParticles(alt.x, alt.y, SPHERES[alt.reqSphere].color, 24);
+          playFanfare();
+          if (d.altars.every(a => a.active)) {
+            alt.opensBridge.forEach(b => d.bridges[b].open = true);
+            showToast('🎚️ Обидва Алтарі Сфер резонують! Міст відкрито!');
+          } else {
+            showToast(`🎚️ Алтар ${SPHERES[alt.reqSphere].full} активовано (3/3)!`);
+          }
         } else {
-          showToast(`🎚️ Алтар ${SPHERES[alt.reqSphere].full} активовано!`);
+          spawnParticles(alt.x, alt.y, '#c084fc', 12);
+          showToast(`🎚️ Алтар заряджається: ${alt.hits}/${maxH} — вдар АКОРДОМ ще!`);
         }
       } else {
         playTone(165, 0.3, 'sawtooth', 0.11);
@@ -533,8 +552,9 @@ export function update(dt) {
     }
   }
 
-  // Cooldowns on Crystals & Totems
+  // Cooldowns on Crystals, Altars & Totems
   d.crystals.forEach(cr => { if (cr.cooldown > 0) cr.cooldown -= dt; });
+  d.altars.forEach(alt => { if (alt.cooldown > 0) alt.cooldown -= dt; });
   if (d.totems) d.totems.stones.forEach(st => { if (st.lit > 0) st.lit -= dt; });
 
   // Chrono-Bells countdown
