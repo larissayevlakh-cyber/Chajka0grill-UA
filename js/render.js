@@ -694,48 +694,125 @@ export function render(ctx) {
     ctx.fill();
   });
 
-  // 6. Resonance Crystals (Level 2)
-  d.crystals.forEach(cr => {
-    ctx.fillStyle = cr.cooldown > 0 ? '#a855f7' : '#e879f9';
+  // Helper for crisp white-outlined pentagon gem inside a translucent circular aura
+  function drawPentagonGem(x, y, r, fill, auraColor) {
+    ctx.save();
+    ctx.fillStyle = auraColor;
     ctx.beginPath();
-    ctx.moveTo(cr.x, cr.y - 22);
-    ctx.lineTo(cr.x + 14, cr.y);
-    ctx.lineTo(cr.x, cr.y + 14);
-    ctx.lineTo(cr.x - 14, cr.y);
+    ctx.arc(x, y, r * 1.65, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = fill;
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2.2;
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x, y - r);
+    ctx.lineTo(x + r * 0.95, y - r * 0.25);
+    ctx.lineTo(x + r * 0.58, y + r * 0.88);
+    ctx.lineTo(x - r * 0.58, y + r * 0.88);
+    ctx.lineTo(x - r * 0.95, y - r * 0.25);
     ctx.closePath();
     ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // 6. Resonance Crystals (Level 2 — glowing pentagon gemstone in aura)
+  d.crystals.forEach(cr => {
+    const ready = cr.cooldown <= 0;
+    drawPentagonGem(
+      cr.x,
+      cr.y,
+      15,
+      ready ? '#c084fc' : '#6b21a8',
+      ready ? 'rgba(192, 132, 252, 0.26)' : 'rgba(107, 33, 168, 0.16)'
+    );
   });
 
-  // 7. Melodic Totems (Level 2)
+  // 7. Melodic Totems (Level 2 — connected harmonic stones)
   if (d.totems) {
+    ctx.save();
+    ctx.strokeStyle = d.totems.solved ? 'rgba(52, 211, 153, 0.45)' : 'rgba(196, 181, 253, 0.28)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([6, 8]);
+    ctx.beginPath();
+    d.totems.stones.forEach((st, idx) => {
+      if (idx === 0) ctx.moveTo(st.x, st.y);
+      else ctx.lineTo(st.x, st.y);
+    });
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+
     d.totems.stones.forEach(st => {
-      ctx.fillStyle = d.totems.solved ? '#34d399' : (st.lit > 0 ? '#fde047' : '#4c1d95');
-      ctx.strokeStyle = '#c4b5fd';
-      ctx.lineWidth = 2;
+      ctx.fillStyle = d.totems.solved ? '#10b981' : (st.lit > 0 ? '#fde047' : '#31105c');
+      ctx.strokeStyle = d.totems.solved ? '#a7f3d0' : '#ffffff';
+      ctx.lineWidth = 2.2;
       ctx.beginPath();
-      ctx.arc(st.x, st.y, 20, 0, Math.PI * 2);
+      ctx.arc(st.x, st.y, 19, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = '#fff';
-      ctx.font = '700 13px sans-serif';
+      ctx.fillStyle = st.lit > 0 && !d.totems.solved ? '#0f172a' : '#fff';
+      ctx.font = '800 13px sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(st.label, st.x, st.y + 5);
+      ctx.fillText(st.label, st.x, st.y + 4.5);
     });
   }
 
-  // 8. Chrono-Bells (Level 3)
+  // 8. Chrono-Bells (Level 3 — dashed circuit lines + crisp white-outlined golden bells)
   if (d.bells) {
+    ctx.save();
+    ctx.strokeStyle = d.bells.solved ? 'rgba(94, 234, 212, 0.5)' : 'rgba(148, 163, 184, 0.34)';
+    ctx.lineWidth = 2.2;
+    ctx.setLineDash([7, 9]);
+    ctx.beginPath();
+    d.bells.items.forEach((b, idx) => {
+      if (idx === 0) ctx.moveTo(b.x, b.y);
+      else ctx.lineTo(b.x, b.y);
+    });
+    ctx.closePath();
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+
     d.bells.items.forEach(b => {
-      ctx.fillStyle = (d.bells.solved || b.rung) ? '#2dd4bf' : '#1e293b';
-      ctx.strokeStyle = '#5eead4';
-      ctx.lineWidth = 2.5;
+      const lit = d.bells.solved || b.rung;
+      ctx.save();
+      ctx.translate(b.x, b.y);
+
+      if (lit) {
+        const bGlow = ctx.createRadialGradient(0, 0, 3, 0, 0, 28);
+        bGlow.addColorStop(0, 'rgba(250, 204, 21, 0.45)');
+        bGlow.addColorStop(1, 'rgba(250, 204, 21, 0)');
+        ctx.fillStyle = bGlow;
+        ctx.beginPath();
+        ctx.arc(0, 0, 28, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Spherical orange/amber clapper under the bell
+      ctx.fillStyle = '#ea580c';
       ctx.beginPath();
-      ctx.arc(b.x, b.y, 19, 0, Math.PI * 2);
+      ctx.arc(0, 11.5, 4.0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Golden bell dome silhouette with bold white outline
+      ctx.fillStyle = lit ? '#fde047' : '#facc15';
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2.2;
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(0, -14);
+      ctx.bezierCurveTo(-10, -14, -12, -2, -13, 6);
+      ctx.lineTo(-16, 10.5);
+      ctx.lineTo(16, 10.5);
+      ctx.lineTo(13, 6);
+      ctx.bezierCurveTo(12, -2, 10, -14, 0, -14);
+      ctx.closePath();
       ctx.fill();
       ctx.stroke();
-      ctx.font = '15px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('🔔', b.x, b.y + 5);
+      ctx.restore();
     });
     if (d.bells.timer > 0 && !d.bells.solved) {
       ctx.fillStyle = '#fde047';
@@ -760,41 +837,121 @@ export function render(ctx) {
     ctx.fillRect(sh.x + 2, sh.y - 3, 4, 4);
   });
 
-  // 10. Timbre Altars & Prisms (Level 4)
+  // 10. Timbre Altars & Light Prisms (Level 4)
   d.altars.forEach(alt => {
-    const sp = SPHERES[alt.reqSphere];
-    ctx.fillStyle = alt.active ? sp.color : 'rgba(15, 23, 42, 0.85)';
-    ctx.strokeStyle = sp.color;
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.arc(alt.x, alt.y, 22, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.font = '15px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(sp.orb, alt.x, alt.y + 5);
+    const sp = SPHERES[alt.reqSphere] || SPHERES[0];
+    const fill = alt.active ? '#4ade80' : (alt.reqSphere === 0 ? '#a855f7' : sp.color);
+    const aura = alt.active ? 'rgba(74, 222, 128, 0.28)' : 'rgba(168, 85, 247, 0.24)';
+    drawPentagonGem(alt.x, alt.y, 15, fill, aura);
   });
 
   if (d.prisms) {
     const pr = d.prisms;
-    ctx.strokeStyle = pr.solved ? '#fde047' : 'rgba(253, 224, 71, 0.45)';
-    ctx.lineWidth = pr.solved ? 5 : 2.5;
+    const dirs = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+
+    // Compute live prism laser path based on current mirror rotations
+    const beamPts = [{ x: pr.source.x, y: pr.source.y }];
+    if (pr.mirrors.length > 0) {
+      const m0 = pr.mirrors[0];
+      beamPts.push({ x: m0.x, y: m0.y });
+      if (m0.dir === m0.targetDir && pr.mirrors.length > 1) {
+        const m1 = pr.mirrors[1];
+        beamPts.push({ x: m1.x, y: m1.y });
+        if (m1.dir === m1.targetDir) {
+          beamPts.push({ x: pr.target.x, y: pr.target.y });
+        } else {
+          const [dx, dy] = dirs[m1.dir];
+          beamPts.push({ x: m1.x + dx * 190, y: m1.y + dy * 190 });
+        }
+      } else {
+        const [dx, dy] = dirs[m0.dir];
+        beamPts.push({ x: m0.x + dx * 190, y: m0.y + dy * 190 });
+      }
+    }
+
+    // Target receiving monolith at pr.target
+    const tx = pr.target.x;
+    const ty = pr.target.y;
+    const tAccent = pr.solved ? '#67e8f9' : '#475569';
+    ctx.strokeStyle = tAccent;
+    ctx.lineWidth = 2.6;
     ctx.beginPath();
-    ctx.moveTo(pr.source.x, pr.source.y);
-    pr.mirrors.forEach(m => ctx.lineTo(m.x, m.y));
-    if (pr.solved) ctx.lineTo(pr.target.x, pr.target.y);
+    ctx.arc(tx, ty + 4, 28, 0, Math.PI * 2);
     ctx.stroke();
 
+    ctx.fillStyle = pr.solved ? '#1b2d45' : '#0f172a';
+    ctx.beginPath();
+    ctx.moveTo(tx - 10, ty + 8);
+    ctx.lineTo(tx - 12, ty - 26);
+    ctx.lineTo(tx, ty - 48);
+    ctx.lineTo(tx + 12, ty - 26);
+    ctx.lineTo(tx + 10, ty + 8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = pr.solved ? '#fef08a' : '#334155';
+    ctx.beginPath();
+    ctx.moveTo(tx, ty - 33);
+    ctx.lineTo(tx + 5.5, ty - 22);
+    ctx.lineTo(tx, ty - 11);
+    ctx.lineTo(tx - 5.5, ty - 22);
+    ctx.closePath();
+    ctx.fill();
+
+    // Glowing double-layer cyan-white laser beam
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = pr.solved ? 'rgba(103, 232, 249, 0.85)' : 'rgba(56, 189, 248, 0.72)';
+    ctx.lineWidth = pr.solved ? 11 : 9;
+    ctx.beginPath();
+    beamPts.forEach((pt, i) => (i === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y)));
+    ctx.stroke();
+
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    beamPts.forEach((pt, i) => (i === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y)));
+    ctx.stroke();
+    ctx.restore();
+
+    // Circular cyan-ring beam source emitter
+    ctx.fillStyle = '#0b1626';
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(pr.source.x, pr.source.y, 14, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath();
+    ctx.arc(pr.source.x, pr.source.y, 6.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Triangular cyan-outlined mirror prisms
     pr.mirrors.forEach(m => {
       ctx.save();
       ctx.translate(m.x, m.y);
       ctx.rotate((m.dir * Math.PI) / 2);
-      ctx.fillStyle = m.dir === m.targetDir ? '#fde047' : '#38bdf8';
-      ctx.fillRect(-13, -13, 26, 26);
-      ctx.fillStyle = '#0f172a';
-      ctx.font = '800 13px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('→', 0, 5);
+
+      ctx.fillStyle = '#0b1626';
+      ctx.strokeStyle = m.dir === m.targetDir ? '#67e8f9' : '#38bdf8';
+      ctx.lineWidth = 2.6;
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(15, 0);
+      ctx.lineTo(-11, -13);
+      ctx.lineTo(-11, 13);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Subtle glowing amber focal dot inside the prism tip
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath();
+      ctx.arc(7, 0, 2.5, 0, Math.PI * 2);
+      ctx.fill();
       ctx.restore();
     });
   }
