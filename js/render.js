@@ -1194,6 +1194,7 @@ export function render(ctx) {
   let orbitIdx = 0;
   state.tamedSparks.forEach(id => {
     const info = ALL_SPARKS[id];
+    if (!info) return;
     const ang = state.time * 2.5 + orbitIdx * 1.1;
     const sx = state.player.x + Math.cos(ang) * 34;
     const sy = state.player.y + Math.sin(ang) * 26 - 8;
@@ -1203,6 +1204,43 @@ export function render(ctx) {
     ctx.fill();
     orbitIdx++;
   });
+
+  // Helper to draw unlocked Ether Spheres orbiting in front or behind the player
+  const ownedEthers = Array.from(state.unlockedSpheres).sort((a, b) => a - b);
+  function drawOrbitingEthers(frontHalf) {
+    if (ownedEthers.length === 0) return;
+    ownedEthers.forEach((id, idx) => {
+      const sp = SPHERES[id];
+      if (!sp) return;
+      const orbitAng = state.time * 2.1 + (idx / ownedEthers.length) * Math.PI * 2;
+      const isFront = Math.sin(orbitAng) >= 0;
+      if (isFront !== frontHalf) return;
+
+      const isActive = state.sphereIdx === id;
+      const ex = state.player.x + Math.cos(orbitAng) * 29;
+      const ey = state.player.y - 4 + Math.sin(orbitAng) * 19;
+      const glowR = isActive ? 20 : 15;
+      const coreR = isActive ? 5.2 : 4.0;
+
+      const glow = ctx.createRadialGradient(ex, ey, 1.5, ex, ey, glowR);
+      glow.addColorStop(0, '#ffffff');
+      glow.addColorStop(0.28, sp.color);
+      glow.addColorStop(0.65, sp.glow);
+      glow.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(ex, ey, glowR, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(ex, ey, coreR, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  }
+
+  // Draw Ethers passing behind the character first
+  drawOrbitingEthers(false);
 
   // 16. Player Character (clean triangular cloak + dark shadow + luminous round head + eyes + instrument)
   const p = state.player;
@@ -1254,6 +1292,9 @@ export function render(ctx) {
 
   // Instrument unique to each character race (violin, harp, guitar, flute)
   drawPlayerInstrument(ctx, race.instrument, p, ang);
+
+  // Draw Ethers passing in front of the character
+  drawOrbitingEthers(true);
 
   ctx.restore();
 
