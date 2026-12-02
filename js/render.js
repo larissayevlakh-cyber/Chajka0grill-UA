@@ -540,47 +540,29 @@ export function render(ctx) {
     });
   }
 
-  // 3d. Collectible Ether Spheres (unlock Ethers in inventory)
+  // 3d. Collectible Ether Spheres (radiant white core + smooth colored glow halo)
   if (d.ethers) {
     d.ethers.forEach(eth => {
       if (state.unlockedSpheres.has(eth.id)) return;
-      const sp = SPHERES[eth.id];
-      const bob = Math.sin(state.time * 2.6 + eth.phase) * 4;
+      const sp = SPHERES[eth.id] || SPHERES[0];
+      const bob = Math.sin(state.time * 3.2 + eth.phase) * 4;
       const ex = eth.x;
       const ey = eth.y + bob;
 
-      const aura = ctx.createRadialGradient(ex, ey, 4, ex, ey, 30);
-      aura.addColorStop(0, sp.glow);
-      aura.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = aura;
+      const glow = ctx.createRadialGradient(ex, ey, 2, ex, ey, 26);
+      glow.addColorStop(0, '#ffffff');
+      glow.addColorStop(0.28, sp.color);
+      glow.addColorStop(0.65, sp.glow);
+      glow.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = glow;
       ctx.beginPath();
-      ctx.arc(ex, ey, 30, 0, Math.PI * 2);
+      ctx.arc(ex, ey, 26, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.save();
-      ctx.translate(ex, ey);
-      ctx.rotate(state.time * 1.4 + eth.phase);
-      ctx.strokeStyle = sp.color;
-      ctx.lineWidth = 2;
-      ctx.setLineDash([6, 5]);
-      ctx.beginPath();
-      ctx.arc(0, 0, 19, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
-
-      ctx.fillStyle = sp.color;
-      ctx.beginPath();
-      ctx.arc(ex, ey, 11, 0, Math.PI * 2);
-      ctx.fill();
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
-      ctx.arc(ex - 3, ey - 3, 3.2, 0, Math.PI * 2);
+      ctx.arc(ex, ey, 7.2, 0, Math.PI * 2);
       ctx.fill();
-
-      ctx.fillStyle = '#f8fafc';
-      ctx.font = '700 10.5px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(sp.full, ex, ey - 24);
     });
   }
 
