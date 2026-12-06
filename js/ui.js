@@ -263,7 +263,8 @@ export function initUI({ levelsMeta, onStartGame, onSelectLevel, onTriggerChord,
         { id: 'all', label: 'Усе', count: totalOwned },
         { id: 'ethers', label: 'Ефіри', count: ownedEthers.length },
         { id: 'notes', label: 'Ноти', count: ownedNotes.length },
-        { id: 'sparks', label: 'Супутники', count: ownedSparks.length }
+        { id: 'sparks', label: 'Супутники', count: ownedSparks.length },
+        { id: 'perks', label: 'Перки', count: 0 }
       ];
       tabDefs.forEach(t => {
         const btn = document.createElement('button');
@@ -303,8 +304,13 @@ export function initUI({ levelsMeta, onStartGame, onSelectLevel, onTriggerChord,
         <div class="pouch-hero-stage">
           ${buildHeroPreviewSVG(state.raceIdx)}
           <div class="pouch-hero-name">${race.name}</div>
-          <div class="pouch-equip-slot gold pouch-instrument-badge" title="Інструмент героя">
-            ${race.icon}<span>${race.instrumentName}</span>
+          <div class="pouch-stage-badges">
+            <button type="button" class="pouch-equip-slot purple pouch-perk-slot" id="btn-pouch-perks" title="Перки">
+              ⚡<span>Перки</span>
+            </button>
+            <div class="pouch-equip-slot gold pouch-instrument-badge" title="Інструмент героя">
+              ${race.icon}<span>${race.instrumentName}</span>
+            </div>
           </div>
         </div>
       </div>
@@ -313,6 +319,10 @@ export function initUI({ levelsMeta, onStartGame, onSelectLevel, onTriggerChord,
         <span class="pouch-gem-pill">◆ ${state.diamonds}</span>
       </div>
     `;
+    const perksSlotBtn = leftPanel.querySelector('#btn-pouch-perks');
+    if (perksSlotBtn) {
+      perksSlotBtn.addEventListener('click', () => openPouchModal('perks'));
+    }
     body.appendChild(leftPanel);
 
     // RIGHT PANEL: Resource-Free 20-Slot RPG Inventory Grid
@@ -386,7 +396,9 @@ export function initUI({ levelsMeta, onStartGame, onSelectLevel, onTriggerChord,
 
     const hint = document.createElement('div');
     hint.className = 'pouch-grid-hint';
-    hint.textContent = 'Натисни на ноту, щоб зіграти, або на Ефір, щоб перемкнути.';
+    hint.textContent = pouchTab === 'perks'
+      ? 'Перки поки що порожні — вони з’являться у нових пригодах!'
+      : 'Натисни на ноту, щоб зіграти, або на Ефір, щоб перемкнути.';
 
     rightPanel.appendChild(grid);
     rightPanel.appendChild(hint);

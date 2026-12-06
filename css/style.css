@@ -836,9 +836,24 @@ canvas {
   color: #e2e8f0;
   text-align: center;
 }
-.pouch-instrument-badge {
-  align-self: flex-end;
+.pouch-stage-badges {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
   margin-top: 2px;
+}
+.pouch-perk-slot {
+  cursor: pointer;
+  color: inherit;
+  font-family: inherit;
+}
+.pouch-perk-slot:active {
+  transform: scale(0.95);
+}
+.pouch-instrument-badge {
+  margin-top: 0;
 }
 .pouch-hero-footer {
   display: flex;
