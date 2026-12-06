@@ -329,7 +329,7 @@ export function initUI({ levelsMeta, onStartGame, onSelectLevel, onTriggerChord,
     const rightPanel = document.createElement('div');
     rightPanel.className = 'pouch-grid-panel';
     const grid = document.createElement('div');
-    grid.className = 'pouch-slot-grid';
+    grid.className = `pouch-slot-grid${pouchTab === 'perks' ? ' perks-grid' : ''}`;
 
     const items = [];
     if (pouchTab === 'all' || pouchTab === 'ethers') {
@@ -387,6 +387,11 @@ export function initUI({ levelsMeta, onStartGame, onSelectLevel, onTriggerChord,
           <span class="pouch-slot-sub">${item.sub}</span>
         `;
         slot.addEventListener('click', item.onClick);
+      } else if (pouchTab === 'perks') {
+        slot.className = 'pouch-slot perk-locked';
+        slot.innerHTML = '<span class="pouch-slot-icon">🔒</span>';
+        slot.title = 'Перк закритий';
+        slot.addEventListener('click', () => showToast('🔒 Перки поки що закриті — вони з’являться у нових пригодах!'));
       } else {
         slot.className = 'pouch-slot empty';
         slot.setAttribute('aria-hidden', 'true');

@@ -941,6 +941,20 @@ canvas {
   background: rgba(18, 24, 42, 0.72);
   border-color: #202a45;
 }
+.pouch-slot.perk-locked {
+  background: rgba(18, 24, 42, 0.48);
+  border-color: rgba(148, 163, 184, 0.25);
+  border-style: dashed;
+  opacity: 0.52;
+  cursor: pointer;
+}
+.pouch-slot-grid.perks-grid .pouch-slot.perk-locked:nth-child(-n+5) {
+  background: radial-gradient(circle at 50% 45%, rgba(251, 191, 36, 0.26), rgba(38, 26, 10, 0.56) 82%);
+  border-color: rgba(253, 224, 71, 0.85);
+  border-style: solid;
+  box-shadow: 0 0 14px rgba(251, 191, 36, 0.36), inset 0 0 12px rgba(253, 224, 71, 0.22);
+  opacity: 0.74;
+}
 .pouch-slot-icon {
   font-size: 20px;
   line-height: 1;
@@ -981,6 +995,13 @@ canvas {
   }
   .pouch-slot-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .pouch-slot-grid.perks-grid .pouch-slot.perk-locked:nth-child(5) {
+    background: rgba(18, 24, 42, 0.48);
+    border-color: rgba(148, 163, 184, 0.25);
+    border-style: dashed;
+    box-shadow: none;
+    opacity: 0.52;
   }
 }
 
